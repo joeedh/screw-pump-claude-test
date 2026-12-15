@@ -24,9 +24,9 @@ PASS power rotor is left-hand (mismatch 0.17 vs 510 mm2): clockwise seen from th
 PASS overlap 0.0000 mm3, smallest gap 0.133 mm
 == 5. chamber sealing, ideal (zero-clearance) profile, 144 mm rotor
 PASS through-leak at 0 of 12 phases; chamber length 81.8 mm = 1.14 leads; seal lines in series min 2 mean 2.75
-     mean seal lines used for slip: 2.62
 == 6. performance estimate (model, not a measurement)
-displacement 39.3 mL/rev; torque 0.31 N.m hydraulic at 0.5 bar
+  mean seal lines in series: 2.62
+  displacement 39.3 mL/rev; hydraulic torque 0.31 N.m at 0.5 bar
   water      100 rpm: 0.1 bar   0.0  0.25 bar   0.0  0.5 bar   0.0  1 bar   0.0   L/min
   water      300 rpm: 0.1 bar   7.0  0.25 bar   2.6  0.5 bar   0.0  1 bar   0.0   L/min
   water      600 rpm: 0.1 bar  18.8  0.25 bar  14.4  0.5 bar   8.8  1 bar   0.5   L/min

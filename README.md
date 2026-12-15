@@ -4,7 +4,7 @@
 
 [![Cutaway of the pump](renders/cutaway.png)](https://joeedh.github.io/screw-pump-claude-test/)
 
-A 3D-printable pump built around steel shafts, bearings and O-rings.
+A 3D-printable pump built around steel shafts, bearings and O-rings. Designed by Claude: see [how it was built](docs/how-it-was-built.md).
 One left-hand power screw drives two right-hand idlers. The threads trap liquid in closed pockets and carry them
 along the axis, so flow is smooth and self-priming once wet. 39 mL per turn in theory.
 
@@ -118,7 +118,8 @@ Something wrong? See [docs/debugging.md](docs/debugging.md).
 | `pump/` | Parametric source: `params.py` (dimensions and fits), `build.py`, `verify.py`, `blender_scene.py`, `export_web.py` |
 | `screw_pump.blend` | Animated assembly. Select `PUMP` and drag `explode` |
 | `viewer/` | The web demo (three.js). GitHub Actions rebuilds it on every push to `master` |
-| `docs/` | Design plan, debugging notes, last verification output |
+| `analysis/` | The study that picked the screw layout |
+| `docs/` | [How it was built](docs/how-it-was-built.md), [design plan](docs/plan.md), [debugging notes](docs/debugging.md), last verification output |
 
 To run the demo locally, after installing `requirements.txt` as above:
 

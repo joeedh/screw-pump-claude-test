@@ -28,3 +28,7 @@
 - The blue liquid pockets are one real closed chamber, repeated every half lead. Turning the screws by one turn slides them by exactly one lead.
 - Web screws use coarser slices (1.5 mm against 0.6 mm). Never print from `model.glb`.
 - CI runs `verify.py`, so a change that breaks a clearance also stops the deploy.
+
+## Changing the code safely
+- `build.py` gives the same bytes every time. Before a cleanup, save `sha256sum stl/*.stl build/*`, then compare after.
+- Formatting: `black pump analysis`, and `npx prettier@3 --write src index.html` in `viewer/`. Settings are in `pyproject.toml` and `viewer/package.json`.

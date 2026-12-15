@@ -1,12 +1,16 @@
+# Rebuild the pump from source, check it, and publish the 3D viewer to GitHub Pages.
+# A failed check stops the deploy, so the live demo always shows a design that passed.
 name: Build and deploy viewer
 on:
   push:
     branches: [master]
   workflow_dispatch:
+# What deploy-pages needs: write to Pages, and an identity token to prove where the site came from.
 permissions:
   contents: read
   pages: write
   id-token: write
+# One deploy at a time. A running one is allowed to finish.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -29,6 +33,7 @@ jobs:
         run: python pump/build.py
       - name: Check clearances, sealing and printability
         run: python pump/verify.py
+      # Needs the STL files from build.py
       - run: python pump/export_web.py
       - run: npm ci && npm run build
         working-directory: viewer
