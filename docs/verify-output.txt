@@ -1,0 +1,40 @@
+== 1. printable files
+PASS bearing_spacer: watertight, [12.6 12.6  2.2]; down-facing area steeper than 56 deg = 0 mm2
+PASS body: watertight, [118.  66. 174.]; down-facing area steeper than 56 deg = 251 mm2
+PASS crank_arm: watertight, [88. 28. 16.]; down-facing area steeper than 56 deg = 61 mm2
+PASS crank_knob: watertight, [24. 24. 35.]; down-facing area steeper than 56 deg = 63 mm2
+PASS end_plate: watertight, [148.  74.  15.]; down-facing area steeper than 56 deg = 700 mm2
+PASS far_cap: watertight, [118.   66.   16.5]; down-facing area steeper than 56 deg = 0 mm2
+PASS fit_coupon: watertight, [58. 28. 12.]; down-facing area steeper than 56 deg = 38 mm2
+PASS gear_cover: watertight, [118.  66.  40.]; down-facing area steeper than 56 deg = 0 mm2
+PASS gear_idler: watertight, [30.8 30.8 23. ]; down-facing area steeper than 56 deg = 17 mm2
+PASS gear_power: watertight, [30.8 30.8 23. ]; down-facing area steeper than 56 deg = 17 mm2
+PASS port_fitting: watertight, [40. 25. 40.]; down-facing area steeper than 56 deg = 146 mm2
+PASS rotor_idler: watertight, [ 28.  28. 144.]; down-facing area steeper than 56 deg = 0 mm2
+PASS rotor_power: watertight, [ 38.  38. 144.]; down-facing area steeper than 56 deg = 34 mm2
+PASS seal_follower: watertight, [22.  22.   2.5]; down-facing area steeper than 56 deg = 0 mm2
+== 2. static assembly: every pair
+PASS 159 overlapping-box pairs, interferences: []
+== 3. rotors through half a turn (repeats after that)
+PASS power/idler true 3D gap 0.181..0.182 mm
+PASS rotor/bore gap 0.201..0.201 mm
+PASS idler free play +1.67/-1.67 deg (1.29 with 0.1 mm side offset); gears allow +-0.61
+PASS power rotor is left-hand (mismatch 0.17 vs 510 mm2): clockwise seen from the gear end moves fluid gear end -> far end
+== 4. timing gears through one tooth pitch
+PASS overlap 0.0000 mm3, smallest gap 0.133 mm
+== 5. chamber sealing, ideal (zero-clearance) profile, 144 mm rotor
+PASS through-leak at 0 of 12 phases; chamber length 81.8 mm = 1.14 leads; seal lines in series min 2 mean 2.75
+     mean seal lines used for slip: 2.62
+== 6. performance estimate (model, not a measurement)
+displacement 39.3 mL/rev; torque 0.31 N.m hydraulic at 0.5 bar
+  water      100 rpm: 0.1 bar   0.0  0.25 bar   0.0  0.5 bar   0.0  1 bar   0.0   L/min
+  water      300 rpm: 0.1 bar   7.0  0.25 bar   2.6  0.5 bar   0.0  1 bar   0.0   L/min
+  water      600 rpm: 0.1 bar  18.8  0.25 bar  14.4  0.5 bar   8.8  1 bar   0.5   L/min
+  46 cSt oil 100 rpm: 0.1 bar   3.5  0.25 bar   2.9  0.5 bar   1.9  1 bar   0.1   L/min
+  46 cSt oil 300 rpm: 0.1 bar  11.3  0.25 bar  10.7  0.5 bar   9.7  1 bar   7.9   L/min
+  46 cSt oil 600 rpm: 0.1 bar  23.1  0.25 bar  22.5  0.5 bar  21.5  1 bar  19.7   L/min
+  idler side load ~53 N at 0.5 bar -> rod deflection 0.054 mm (span 197)
+  idler side load ~107 N at 1 bar -> rod deflection 0.107 mm (span 197)
+  total axial thrust at 0.5 bar ~112 N over three shafts
+
+RESULT: ALL CHECKS PASS
