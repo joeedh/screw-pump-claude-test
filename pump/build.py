@@ -75,8 +75,8 @@ def section(q, A, B, side=1):
     return (srot(A, np.degrees(q), origin=(0, 0)),
             stra(srot(B, 180+180/N-np.degrees(q), origin=(0, 0)), side*C, 0))
 
-def rotor(poly, crest, hand):
-    m = Manifold.extrude(cs(poly), LR, int(LR/0.6), hand*360*LR/LEAD)
+def rotor(poly, crest, hand, step=0.6):
+    m = Manifold.extrude(cs(poly), LR, int(LR/step), hand*360*LR/LEAD)
     ch = 0.5
     env = (cyl(2*crest-2*ch+.02, ch, d2=2*crest+.02, seg=256) + cyl(2*crest+.02, LR-2*ch, z=ch, seg=256)
            + cyl(2*crest+.02, ch, z=LR-ch, d2=2*crest-2*ch+.02, seg=256))
@@ -268,6 +268,20 @@ def assembly():
         add(f"port_{n}", "port_fitting", T(0, Y_TOP, z, up)); add(f"port_oring_{n}", "oring_16x2", T(0, Y_TOP+.775, z, up))
     return out
 
+def explode(name, part, z):
+    """(y, z) offset of an instance in the exploded view; used by Blender and the web viewer."""
+    g = 1 if z > LB/2 else -1
+    if part == "port_fitting": return (75, 0)
+    if part == "oring_16x2": return (38, 0)
+    if part == "nut_M5": return (0, g*(120 if "_in_" in name else 290 if g > 0 else 225))
+    table = dict(dowel_4x16=25, oring_70x2=45, end_plate=85, oring_10x2=110, seal_follower=122, bearing_6900=138,
+                 bearing_spacer=152, collar_10mm=168, gear_power=195, gear_idler=195, gear_cover=265, far_cap=205)
+    return (0, g*table.get(part, 0))
+
+def instances():
+    return [dict(name=n, part=p, M=np.asarray(M).tolist(), spin=s, explode=explode(n, p, M[2, 3]))
+            for n, p, M, s in assembly()]
+
 # STL orientation on the bed (parts not listed print as modelled)
 PRINT_FLIP = {"gear_cover", "far_cap", "crank_knob"}
 
@@ -285,5 +299,4 @@ if __name__ == "__main__":
                 b = q.bounding_box(); q = q.translate((-(b[0]+b[3])/2, -(b[1]+b[4])/2, -b[2]))
                 to_mesh(q).export(os.path.join(ROOT, "stl", n+".stl"))
                 print(f"{n:16s} {b[3]-b[0]:6.1f} x {b[4]-b[1]:6.1f} x {b[5]-b[2]:6.1f}  {m.volume()/1000:7.1f} cm3  {m.num_tri()} tris  {m.status()}  bodies={len(m.decompose())}")
-    json.dump(dict(printed=list(printed), parts=[dict(name=n, part=p, M=np.asarray(M).tolist(), spin=s) for n, p, M, s in assembly()]),
-              open(os.path.join(ROOT, "build", "assembly.json"), "w"))
+    json.dump(dict(printed=list(printed), parts=instances()), open(os.path.join(ROOT, "build", "assembly.json"), "w"))

@@ -52,17 +52,6 @@ for x in (0, 28, -28):
         for k in fc.keyframe_points: k.interpolation = "LINEAR"
     spin[x] = e
 
-def explode(n, p, z):
-    g = 1 if z > 87 else -1
-    if p == "body": return (0, 0)
-    if p.startswith("port"): return (75 if p == "port_fitting" else 0, 0)
-    if p == "oring_16x2": return (38, 0)
-    table = dict(dowel_4x16=25, oring_70x2=45, end_plate=85, oring_10x2=110, seal_follower=122, bearing_6900=138,
-                 bearing_spacer=152, collar_10mm=168, gear_power=195, gear_idler=195, gear_cover=265, far_cap=205)
-    if p in table: return (0, g*table[p])
-    if p == "nut_M5": return (0, g*(120 if "_in_" in n else 290 if g > 0 else 225))
-    if p.startswith(("rotor", "shaft")): return (0, 0)
-    return (0, 0)
 def drive(o, idx, k):
     if not k: return
     d = o.driver_add("location", idx).driver; base = o.location[idx]; d.type = "SCRIPTED"
@@ -82,7 +71,7 @@ for q in D["parts"]:
         e = spin[int(round(T[0][3]))]; o.parent = e; T = Matrix.Translation((-T[0][3], 0, 0)) @ T
     else: o.parent = root
     o.matrix_basis = T
-    ey, ez = explode(q["name"], q["part"], q["M"][2][3]); drive(o, 1, ey); drive(o, 2, ez)
+    ey, ez = q["explode"]; drive(o, 1, ey); drive(o, 2, ez)
     if q["part"] in HOUSE:
         m = o.modifiers.new("Cutaway", "BOOLEAN"); m.object = cut; m.operation = "DIFFERENCE"; m.solver = "MANIFOLD"
         m.show_viewport = m.show_render = False

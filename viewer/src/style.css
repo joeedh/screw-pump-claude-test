@@ -1,0 +1,45 @@
+:root {
+  --bg: #dfe5e8; --bg2: #c3cdd2; --panel: #f4f6f7; --ink: #17242b; --soft: #51626c; --line: #cbd4d9; --hot: #b8430f; --sel: #e6ecef;
+  font: 15px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-serif; color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #26343c; --bg2: #141d22; --panel: #19242a; --ink: #e6edf0; --soft: #9fb0b9; --line: #32424b; --hot: #ff9460; --sel: #24333b; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) 330px; background: var(--panel); }
+#stage { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 40%, var(--bg), var(--bg2)); }
+#stage canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+#stage canvas:active { cursor: grabbing; }
+#status { position: absolute; inset: auto 0 24px; text-align: center; margin: 0; padding: 0 16px; pointer-events: none; }
+#status:empty { display: none; }
+#labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+#labels span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 4px; background: var(--ink); color: var(--panel); font-size: 13px; font-weight: 600; white-space: nowrap; }
+aside { overflow-y: auto; border-left: 1px solid var(--line); padding: 22px 20px 32px; }
+h1 { font-size: 25px; line-height: 1.15; letter-spacing: -.015em; margin: 0 0 8px; }
+h2 { font-size: 15px; margin: 24px 0 6px; }
+header p { margin: 0 0 10px; color: var(--soft); }
+nav { display: flex; gap: 18px; }
+a { color: var(--hot); text-underline-offset: 3px; }
+.controls { margin-top: 18px; padding: 16px 0; border-block: 1px solid var(--line); }
+.controls label { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; font-weight: 600; }
+output { font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 24px; margin: 2px 0 0; accent-color: var(--hot); }
+.controls .check { justify-content: flex-start; align-items: center; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--hot); }
+.row { display: flex; gap: 8px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.row button { flex: 1; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--sel); font-weight: 600; }
+.row button:hover { border-color: var(--soft); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { border-bottom: 1px solid var(--line); }
+li > button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 6px; border: 0; background: none; text-align: left; }
+li > button:hover, li.on { background: var(--sel); }
+li i { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgb(0 0 0 / .25); }
+li span { flex: 1; } li b { font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+li div { display: none; padding: 0 6px 10px 28px; color: var(--soft); } li.on div { display: block; } li div a { display: inline-block; margin-top: 4px; }
+@media (max-width: 800px) {
+  body { height: auto; grid-template-columns: 1fr; }
+  #stage { position: sticky; top: 0; height: 46dvh; z-index: 2; }
+  aside { overflow: visible; border: 0; border-top: 1px solid var(--line); padding: 18px 16px 40px; }
+}

@@ -1,11 +1,14 @@
-# Triple-screw pump: build guide
+# Triple-screw pump
 
+**[Open the interactive 3D demo](https://joeedh.github.io/screw-pump-claude-test/)**: spin it, cut it open, take it apart and download the print files.
+
+[![Cutaway of the pump](renders/cutaway.png)](https://joeedh.github.io/screw-pump-claude-test/)
+
+A 3D-printable pump built around steel shafts, bearings and O-rings.
 One left-hand power screw drives two right-hand idlers. The threads trap liquid in closed pockets and carry them
 along the axis, so flow is smooth and self-priming once wet. 39 mL per turn in theory.
 
 **Status: checked in CAD, not yet printed or wet-tested.** Flow figures below are from a leakage model.
-
-![cutaway](../renders/cutaway.png)
 
 ## What to expect
 Net flow in L/min, model estimate, could be off by 30% or more:
@@ -72,6 +75,8 @@ value under "fits" in `pump/params.py` and rebuild:
     .venv/bin/python pump/build.py && .venv/bin/python pump/verify.py
     blender --background --factory-startup --python pump/blender_scene.py   # optional
 
+![Exploded view](renders/exploded.png)
+
 ## Assemble
 1. **Rotors.** Scuff and degrease the rods. Dry-fit, then epoxy each rotor with **41 mm of rod showing at the far end** (all
    three the same). The bore is tight at both ends to centre the rod and has a glue gap in the middle. Wipe off squeeze-out. Roll the
@@ -103,3 +108,19 @@ The crank swings lower than the feet, so mount the pump at the edge of a table t
 Fill through the discharge port so the screws are wet. Drive the gear-end shaft **clockwise as seen from behind the drill** (normal forward).
 Start at 100 rpm for a few minutes with light oil or soapy water and an open outlet, then check for drips and rising temperature.
 Light rubbing that fades is normal run-in. A 13 mm drill chuck or a 10 mm shaft coupler both fit.
+
+Something wrong? See [docs/debugging.md](docs/debugging.md).
+
+## Repository
+| Path | What |
+|---|---|
+| `stl/` | Print files |
+| `pump/` | Parametric source: `params.py` (dimensions and fits), `build.py`, `verify.py`, `blender_scene.py`, `export_web.py` |
+| `screw_pump.blend` | Animated assembly. Select `PUMP` and drag `explode` |
+| `viewer/` | The web demo (three.js). GitHub Actions rebuilds it on every push to `master` |
+| `docs/` | Design plan, debugging notes, last verification output |
+
+To run the demo locally, after installing `requirements.txt` as above:
+
+    .venv/bin/python pump/build.py && .venv/bin/python pump/export_web.py
+    cd viewer && npm ci && npm run dev

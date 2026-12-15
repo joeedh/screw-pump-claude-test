@@ -45,7 +45,7 @@ Rotors are epoxied to 8 mm h6 rods. Power shaft extends out of the gear cover. O
 - `pump/verify.py`: watertight; rotor/rotor and rotor/bore gap through a full turn; gear mesh check;
   pairwise assembly interference; chamber closure; overhang; bed size; slip/torque estimate.
 - `pump/blender_scene.py`: headless Blender -> `screw_pump.blend`, animated, renders (assembled, cutaway, exploded).
-- Docs: `docs/build-guide.md` (BOM, printing, assembly, timing, limits), `docs/debugging.md`.
+- Docs: `README.md` (BOM, printing, assembly, timing, limits), `docs/debugging.md`.
 
 ## Revision 2 (after independent review; supersedes the numbers above)
 - Rotor 144 (2 leads), body 174, plenum 15: mean seal lines in series 1.4 -> 2.6. A chamber is ~1.19 leads long.

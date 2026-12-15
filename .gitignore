@@ -2,3 +2,6 @@
 __pycache__/
 *.blend1
 build/
+viewer/node_modules/
+viewer/dist/
+viewer/public/
