@@ -1,0 +1,1850 @@
+ ▐▛███▛█   Claude Code v2.1.347
+▝▜██████▀  Opus 5.5 · Claude Ultra
+ ▝▝   ▝▝   ~/blentest
+
+
+❯ create a 3d printable screw pump.  the use of metal shafts and bearings are   
+  allowed, as is e.g. lubricants in the design, and screws and other fasteners. 
+   also orings are fine.                                                        
+
+● I'll check the repo and which CAD tools are available first.
+
+  Called blender-official 2 times, ran 2 shell commands · 2 failed (ctrl+o to expand)
+
+● The toolchain is ready, with manifold3d for exact solids and headless Blender
+  for assembly and renders, and I'm going with a twin-screw
+  positive-displacement pump. Next I'm checking the conjugate profile, chamber
+  sealing length and printable overhang before writing the plan. · summary
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● The 2D slices looked sealed for the two identical screws, but the undercut
+  flanks leak axially in 3D, so I'm testing the profile real screw pumps use: a
+  convex power rotor with a concave idler. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The architecture is settled on one power screw with two 2-start idlers, which
+  gives discrete closed chambers 1.14 leads long, while every two-rotor variant
+  leaked. I'm writing up the plan so a fresh agent can pressure-test it before
+  any building. · summary
+
+● Bash(mkdir -p ~/blentest/docs ~/blentest/analysis; cp
+      /tmp/claude-1000/s/050454416101/scratchpad/imo.py
+      ~/blentest/analysis/profile_study.py
+      cat > ~/blentest/docs/pl…)
+  ⎿  Created docs/plan.md +48
+       1 +# Plan: 3D-printable triple-screw pump                         
+       2 +                                                               
+       3 +## Goal                                                        
+       4 +FDM-printable positive-displacement screw pump. Metal shafts, b
+         +earings, fasteners, O-rings,                                   
+       5 +epoxy and grease allowed. Support-free printing, bed <= 180x180
+         +x180. Target: water/oil transfer,                              
+       6 +continuous <= 0.5 bar, 1 bar peak, 100-600 rpm, driven by drill
+         +, coupler or hand crank.                                       
+       7 +                                                               
+       8 +## Architecture                                                
+       9 +1 power rotor (2-start, left-hand) + 2 identical idlers (2-star
+         +t, right-hand), in line at C=28 mm, ratio 1:1.                 
+      10 +Why not twin-screw: `analysis/profile_study.py R starts idlers`
+         + voxel-labels the fluid volume. Every 2-rotor                  
+      11 +variant tried has a leak path running the full length even at z
+         +ero clearance. 2-start power + 2 idlers gives                  
+      12 +discrete closed chambers, 1.14 leads long, one starting every h
+         +alf lead.                                                      
+      13 +                                                               
+      14 +Transverse profile (pitch radius rp = 14):                     
+      15 +- power: crest R=19, root = rp, flank = epicycloid traced by id
+         +ler crest corner                                               
+      16 +- idler: crest = rp, root = C-R = 9, flank = epitrochoid traced
+         + by power crest corner                                         
+      17 +- crest arcs equal (79 deg). Lead 72 -> flank overhang <= 51 de
+         +g from vertical. 39.3 mL/rev theoretical.                      
+      18 +Rotor length 100 (1.39 leads).                                 
+      19 +                                                               
+      20 +Clearance: each profile offset inward 0.125 (0.25 total in-plan
+         +e) + 0.05 mm/side/rotor tangential thinning;                   
+      21 +housing bores nominal radius +0.10 (0.225 radial running gap). 
+         +Timing gears backlash 0.15 so screws never touch.              
+      22 +                                                               
+      23 +## Axes and axial stack                                        
+      24 +z along shafts. z=0 discharge face of body, body 0..124. Rotors
+         + z 12..112, 12 mm plenum each end.                             
+      25 +Both ports on top (+y), 14 mm bore, at z=13 and z=111. Suction 
+         +at gear end, discharge at far end.                             
+      26 +Thrust (discharge->suction) goes rotor -> epoxy -> shaft -> ste
+         +el collar at far end -> far 608 -> plate.                      
+      27 +                                                               
+      28 +End plate (x2, same part, prismatic, 16 thick, printed pump-fac
+         +e down), from pump face outward:                               
+      29 +face O-ring groove (70x2, 1.5 deep, 2.7 wide) around the bores;
+         + per shaft: 8.6 throat 0-3, O-ring gland                       
+      30 +11.8 dia 3-5.8 (8x2 ring), pocket 22.15 dia 5.8-16 holding a pr
+         +inted follower (2.5 thick, traps the O-ring,                   
+      31 +touches only the 608 outer ring) then the 608 (7 wide, ends 0.7
+         + below the face). Foot integral, M5 holes.                     
+      32 +Gear end outside plate: printed spacer on 608 inner ring -> her
+         +ringbone gear (m1.4 z20, 14 wide) -> hub with                  
+      33 +2x M3 grub screws in captive nuts (used to set rotor timing). I
+         +nside a gear cover (grease).                                   
+      34 +Far end: spacer -> 8 mm steel shaft collar (16x8), inside a far
+         + cap.                                                          
+      35 +                                                               
+      36 +Clamping: 6x M5 threaded rods at (+-22,+-26), (+-52,0) through 
+         +plate/body/plate, nuts on the plates, so the                   
+      37 +gears can be timed with the cover off. Covers slide over the sa
+         +me rods with outer nuts.                                       
+      38 +Keeps the vertically printed body in compression. 2x 4x16 steel
+         + dowels per joint at (+-38,-21).                               
+      39 +                                                               
+      40 +Port fitting (x2): flange + 19 mm hose barb, 16x2 O-ring, 2x M3
+         + into heat-set inserts in the body top flat.                   
+     … +8 lines (ctrl+o to expand)
+  ⎿  Created analysis/profile_study.py +42
+       1 +import numpy as np, shapely, sys                               
+       2 +from shapely.geometry import Polygon, Point                    
+       3 +from shapely.affinity import rotate, translate                 
+       4 +from scipy import ndimage                                      
+       5 +C,R=28.,float(sys.argv[1]); rp=C/2; ri=C-R; n=int(sys.argv[2]);
+         + NI=int(sys.argv[3]); L=72.                                    
+       6 +al=np.arccos((C*C+R*R-rp*rp)/(2*C*R)); be=np.arccos((C*C+rp*rp-
+         +R*R)/(2*C*rp)); de=be-al                                       
+       7 +def tro(q,th,m=80):                                            
+       8 +    t=np.linspace(0,th,m); x=C*np.cos(t)-q*np.cos(2*t); y=C*np.
+         +sin(t)-q*np.sin(2*t); return np.hypot(x,y),abs(np.arctan2(y,x))
+       9 +pr,pa=tro(rp,be); ir,ia=tro(R,al)                              
+      10 +print('alpha,beta,delta',*np.degrees([al,be,de]),'power flank',
+         +pr[0],pr[-1],np.degrees(pa[-1]),'idler',ir[0],ir[-1],np.degrees
+         +(ia[-1]))                                                      
+      11 +aR=(np.pi/n-de)/2/ (1) /2*2/2 if 0 else (np.pi/n-de*2)/4+0.0   
+         +# tip half angle: equal crest arcs                             
+      12 +aR=(2*np.pi/n-2*de)/4; ar=aR+de                                
+      13 +def ring(o,i,ho,hi,fr,fa,ccw):  # tooth: half-angle ho at outer
+         +, hi at inner                                                  
+      14 +    P=[]                                                       
+      15 +    for k in range(n):                                         
+      16 +        c=2*np.pi*k/n; P+=[(o,c+q) for q in np.linspace(-ho,ho,
+         +80)]                                                           
+      17 +        P+=list(zip(fr,c+fa))[1:]                              
+      18 +        P+=[(i,c+q) for q in np.linspace(hi,2*np.pi/n-hi,80)][1
+         +:]                                                             
+      19 +        P+=list(zip(fr[::-1],c+2*np.pi/n-fa[::-1]))[1:-1]      
+      20 +    P=np.array(P); return Polygon(np.c_[P[:,0]*np.cos(P[:,1]),P
+         +[:,0]*np.sin(P[:,1])])                                         
+      21 +A0=ring(R,rp,aR,ar,pr[::-1],ar-pa[::-1],1)           # power: t
+         +ip aR at R, ar at rp                                           
+      22 +gi,go=aR,ar; h=np.pi/n                                         
+      23 +B0=ring(rp,ri,h-go,h-gi,ir[::-1],h-gi-ia[::-1],1)    # idler to
+         +oth                                                            
+      24 +print('valid',A0.is_valid,B0.is_valid,A0.area,B0.area,'crest de
+         +g',np.degrees(2*aR),np.degrees(2*(h-go)))                      
+      25 +def pair(q): return rotate(A0,np.degrees(q),origin=(0,0)), tran
+         +slate(rotate(B0,180+180/n-np.degrees(q),origin=(0,0)),C,0)     
+      26 +print('max overlap',max((lambda a,b:a.intersection(b).area)(*pa
+         +ir(q)) for q in np.linspace(0,np.pi,90)))                      
+      27 +bore=Point(0,0).buffer(R,256).union(Point(C,0).buffer(rp,256)) 
+      28 +if NI==2: bore=bore.union(Point(-C,0).buffer(rp,256))          
+      29 +Af=bore.area-A0.area-NI*B0.area                                
+      30 +print('fluid mm2',Af,'mL/rev',Af*L/1000)                       
+      31 +h_=.25;DZ=.2; nz=int(2.4*L/DZ); X,Y=np.meshgrid(np.arange(-R-1 
+         +if NI==1 else -C-rp-1,C+rp+1,h_),np.arange(-R-1,R+1,h_),indexin
+         +g='ij')                                                        
+      32 +bm=shapely.contains_xy(bore,X,Y); v=np.zeros(X.shape+(nz,),bool
+         +)                                                              
+      33 +for d in (.3,):                                                
+      34 +    for k in range(nz):                                        
+      35 +        A,B=pair(2*np.pi*k*DZ/L); v[:,:,k]=bm&~shapely.contains
+         +_xy((A.union(B) if NI==1 else A.union(B).union(rotate(B,180,ori
+         +gin=(0,0)))).buffer(d),X,Y)                                    
+      36 +    lab,m=ndimage.label(v); sl=ndimage.find_objects(lab)       
+      37 +    print(d,[(int((lab[s]==i+1).sum()*h_*h_*DZ),round(s[2].star
+         +t*DZ/L,2),round(s[2].stop*DZ/L,2)) for i,s in enumerate(sl) if 
+         +(lab[s]==i+1).sum()>1500])                                     
+      38 +x=lambda r,a:(r*np.cos(a),r*np.sin(a))                         
+      39 +for nm,(fr,fa) in dict(power=(pr,-pa),idler=(ir,ia)).items():  
+      40 +    px,py=x(fr,fa); dx,dy=np.gradient(px),np.gradient(py)      
+     … +2 lines (ctrl+o to expand)
+
+● Agent(Pressure-test pump plan)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+  ⎿  1 skill available
+
+● The plan is written in docs/plan.md, and a fresh agent is now pressure-testing
+  it for part clashes, thrust path, rotation direction, assembly order, sealing
+  and printability. I won't start on the geometry until that review is back, as
+  your CLAUDE.md requires.
+
+  The design so far
+  - Layout: a triple-screw pump, with one driven power screw between two idlers.
+    Printed timing gears keep the screws from touching.
+  - Why three screws: every two-screw version I simulated leaked from end to
+    end, even with zero clearance. The three-screw version forms separate sealed
+    chambers.
+  - Output: about 39 mL per turn in theory, before leakage. That would be
+    roughly 12 L/min at 300 rpm. The target is up to 0.5 bar continuous, driven
+    by a drill or a hand crank.
+  - Hardware to buy: 8 mm steel rod, six 608 bearings, O-rings, two steel shaft
+    collars or more, M5 threaded rod, M3 screws and epoxy.
+  - Printing: the screw threads overhang at most 51° from vertical, so they
+    should print without supports.
+
+  Once the review is in, I'll fix what it finds and generate the STL files. I'll
+  then check clearances through a full turn, and make an animated Blender
+  assembly and a build guide.
+
+✻ Worked for 9m 32s · done 7:16 PM
+
+› Message from general-purpose
+  **Verdict:** the architecture is sound. Rotor hand, flow, thrust direction,
+  chamber sealing, plate layout and basic assembly all check out. As specified
+  it would disappoint on water, and the gears would probably bind. Items 1-4
+  should be fixed before any STL is generated.
+
+  Tags: [calc] = I computed it. [judgement] = experience or estimate. Nothing in
+  the repo was edited. Scratch scripts are in
+  `/tmp/claude-1000/s/050454416101/scratchpad/review/`: `seal2.py`, `ext.py`,
+  `play.py`, `load.py`.
+
+  ## Problems, ranked
+
+  **1. Slip on water is about as large as the displacement.** [calc, simple
+  turbulent land-flow model, roughly ±30%]
+  - Between suction and discharge there is one seal line about 60% of the time
+  and two about 40%, so the mean is only 1.4.
+  - Each line has about 278 mm of crest at 0.225 mm gap, with a land about 13 mm
+  wide.
+
+  | Crest leakage only, L/min | 0.1 bar | 0.5 bar | 1 bar |
+  |---|---|---|---|
+  | Water | 6.7 | 19.7 | 28.6 |
+  | 46 cP oil | 0.2 | 1.1 | 2.1 |
+
+  - Theoretical flow is 3.9 / 11.8 / 23.6 L/min at 100 / 300 / 600 rpm.
+  Rotor-to-rotor gaps add more leakage, which I did not model.
+  - On water, 0.5 bar needs at least 500 rpm before anything comes out. A hand
+  crank at 100 rpm will not lift water 1 m. Oil is fine.
+  - Smallest fix, in this order:
+    - Lengthen the rotor to about 146 and the body to about 170. This still fits
+  the bed and raises the mean to 2.7 seal lines.
+    - Apply the 0.125 inward offset to flanks and roots only, and set the
+  crest-to-bore gap as its own parameter, about 0.15.
+    - The two together give roughly 6-7 L/min crest slip at 0.5 bar on water.
+    - State separate water and oil ratings in the guide.
+  - Side effect: the longer span raises idler deflection about 2.3x for the bare
+  rod (see item 5).
+
+  **2. Gear backlash of 0.15 is too tight for FDM, and there is plenty of room
+  to increase it.**
+  - [calc] The rotors have ±1.50° of free play, which is ±0.367 mm at r = 14, or
+  0.73 mm total. The gears use only 0.15 of that.
+  - [calc] Each 0.1 mm of centre-distance loss removes 0.073 mm of backlash.
+  - [judgement] Normal FDM tooth growth of 0.05 mm per flank removes 0.1-0.2 mm,
+  so the gears bind as printed.
+  - Fix: design backlash 0.30. That is still ±0.15 against ±0.37.
+
+  **3. Herringbone gears and hubs butted against spacers fight each other
+  axially.** [calc]
+  - An axial error s between mating gears removes 2·s·tan(β) of backlash. At β =
+  30°, 0.13 mm consumes all 0.15. At β = 20° it takes 0.21 mm.
+  - Three printed spacers will not match that closely. The plan also gives no
+  helix angle.
+  - Fix: specify β of about 20°, use the 0.30 backlash, and let the idler gears
+  find their axial position from the mesh before tightening. This only works
+  together with item 4, so the hubs are no longer the axial stop.
+
+  **4. The only stop in the -z direction is a printed hub on M3 grub screws, and
+  those screws also hold the timing.**
+  - Normal thrust is +z and is handled correctly by the steel collar at the far
+  end.
+  - -z loads come from the user leaning on the drill, or from running in
+  reverse. Reverse thrust totals 106 N at 0.5 bar and 212 N at 1 bar over the
+  three shafts [calc].
+  - M3 grubs in plastic on a smooth, usually hardened, rod will creep or slip
+  [judgement].
+  - Differential axial movement of 0.30 mm uses the whole 1.5° of rotor play,
+  and the screws touch [calc].
+  - Fix: add a steel 8 mm collar at the gear end between the 608 spacer and the
+  gear, on all three shafts or at least the power shaft. Lengthen the shaft and
+  cover by about 9 mm. Grind a small flat for the grubs after timing. Document
+  "do not reverse under load".
+
+  **5. Running clearance is only just enough for the tolerance stack.**
+  [arithmetic calc; the individual tolerances are judgement]
+  - Contributions: dowel fit 0.10, bearing pocket 0.075, epoxy eccentricity
+  0.10, print form 0.10, idler deflection 0.06. RSS is 0.20 and the worst case
+  0.44, against a 0.225 gap.
+  - Idler side load is 37 N at 0.5 bar, sideways in y and opposite on the two
+  idlers. Deflection is 0.06 mm at 0.5 bar and 0.12 at 1 bar for the bare rod.
+  The power rotor is balanced.
+  - A 0.1 mm y offset cuts the rotor play on one side from 1.50° to 1.09°.
+  "Screws never touch" is therefore true nominally but not guaranteed as
+  printed.
+  - Fix: do not tighten the bearing pocket blindly. Add a small fit-test coupon,
+  centre the rotors on the shafts with a jig or with tight locating lands at
+  both ends of the bore, and chamfer the rotor ends 0.4 for elephant foot. Plan
+  a run-in, and say light bore rubbing is expected.
+
+  **6. No overpressure protection.** [calc, laminar extrapolation]
+  - With 46 cP oil at 600 rpm and a blocked outlet, crest slip balances flow
+  only near 10 bar. Other leaks may bring that down to about 5.
+  - 10 bar is about 2100 N thrust and 6 N·m, which a drill can deliver.
+  - Fix: warn against deadheading, use a low drill-clutch setting, and fit a
+  relief or bypass in the discharge hose.
+
+  **7. The port roof can break its own O-ring seal.** [calc]
+  - The 14 mm port is a horizontal hole in a vertically printed body. A full 45°
+  teardrop peaks 9.9 mm from centre, but the 16x2 O-ring starts at r = 8.
+  - Fix: truncate the teardrop at about r = 7.2, which leaves a bridge of about
+  5.5 mm.
+
+  **8. Port fitting clearances are tight.** [calc]
+  - Between the O-ring groove (r ≈ 10.3) and the M5 rod hole (edge at x = 19.25,
+  at insert depth), the M3 insert centre only fits at about x = 13.9-15.6. Use
+  14.75.
+  - The screws cannot go along z. The flange half-length in z must be under 13,
+  and only about 2.7 mm of body is left between the groove and the end face.
+  - A 19 mm hose is about 25-26 OD and would hit the M3 heads, so start the barb
+  at least 4 mm above the flange.
+  - The plate must not stand much above the body flat, or the hose clamp hits
+  it.
+
+  **9. Groove floors printed face-down are bridged.** [judgement]
+  - The 2.7 mm wide ceiling prints without support but is rough, and that is the
+  O-ring sealing surface. The same applies to the flange O-ring if its groove
+  is in a face-down flange.
+  - Fix: specify a first bridge layer over solid infill, and a thin film of
+  silicone grease or sealant under the ring. Model the groove depth at 1.5-1.6
+  and measure it.
+
+  **10. The suction port is partly masked by the rotor.** [calc]
+  - 8 of the port's 14 mm sits over the rotor. When a crest passes, the open
+  area falls from 154 to about 63 mm². At 600 rpm that is about 6 m/s and
+  0.2-0.3 bar momentary loss on water.
+  - Fix: widen the plenum to about 18 mm if length allows, or limit water to
+  about 400 rpm.
+
+  **11. Smaller points**
+  - Shaft seal gland: 11.8 bore on an 8x2 ring gives a 1.9 gap and 5% squeeze.
+  If the hole prints 0.1 oversize, only 2.5% is left. Design 11.7 and ream or
+  test-fit. [calc]
+  - Spacers must be no larger than about 12 OD so they touch only the 608 inner
+  ring. At the gear end they must stand at least 1.5 proud of the plate, because
+  the 608 sits 0.7 deep and the gear OD of 30.8 overhangs the 22 pocket. [calc]
+  - The gear cover needs pockets over the M5 plate nuts. At (±52,0) only about 4
+  mm separates nut corner and gear tips, for wall plus clearance. [calc]
+  - The rotors cannot be seen once the plates are on. The guide needs a timing
+  method: rock each idler stop to stop (about 3° total), use a pointer on the
+  hub, and tighten at the midpoint. [judgement]
+  - Use stainless rods for water. [judgement]
+
+  ## Checked and fine
+
+  - **Chamber sealing, 100 mm rotor** [calc]: voxel runs down to 0.02 mm
+  dilation give the same separate chambers as at 0.3, so 0.3 was not hiding a
+  leak.
+    - True chamber length is 1.18-1.20 leads (85-86 mm), not 1.14. Correct the
+  plan's figure.
+    - There was no through-path at any of the 48 phases for 88, 92, 96 and 100
+  mm rotors. 84 mm does open through.
+    - The ports' 8 mm overlap costs no sealing. At the port window a chamber
+  ends about 28 mm short of its extremes.
+    - A fully closed chamber exists only about 40% of the time. The rest of the
+  time one seal line holds. That is valid but is the cause of item 1.
+  - **Rotation, hand and flow** [calc by hand]: clockwise from behind the drill,
+  with a left-hand power rotor, moves fluid away from the drill. So it sucks at
+  the gear end and discharges at the far end. Thrust is +z toward the gear end,
+  and collar → spacer → inner ring → 608 → follower → plate carries it
+  correctly.
+  - **70x2 face O-ring** [calc]: the bore hull perimeter is 202.4 mm. A groove
+  centreline 4.2 mm outside it is 228.8 long against the ring's 226.2, so 1.1%
+  stretch. Squeeze is 25% and fill 78%.
+    - The 4.2 must be the centreline. If it is the inner edge, the wall to the
+  dowel falls to about 0.2 mm.
+  - **Walls around that groove** [calc]: 2.1 mm to the (±22,±26) rods, 1.6 to
+  the (±52,0) rods, 1.5 to the dowels. Rods and dowels clear the bearing pockets
+  by at least 10 mm and the gear OD by more than 5 mm.
+  - **Same plate at both ends** [calc]: works, because the layout is symmetric
+  in x and the plate turns about y. The dowels stop it going on upside down.
+  - **Displacement and geometry** [calc]: 39.3 mL/rev, no profile overlap, and
+  overhang of 50.7° (power) and 49.2° (idler) all reproduce. Minimum transverse
+  rotor gap is 0.250.
+  - **Torque** [calc]: hydraulic torque is 0.31 N·m at 0.5 bar and 0.63 at 1
+  bar. The epoxy joint, rods and 608s have large margins.
+  - **Assembly order** [judgement]: it goes together.
+    1. Insert the three meshed rotors on their shafts as one bundle.
+    2. Fit the plates over the shafts.
+    3. Fit O-rings, followers and 608s from outside.
+    4. Fit collars and spacers.
+    5. Slide the three herringbone gears on together, already meshed. They
+  cannot go on one at a time.
+    6. Time, then fit the covers.
+
+    Grub screws are reachable from ±y past the rods. Rotor end faces have 12 mm
+  clearance and nothing rubs there.
+  - **Support-free printing** [judgement]: plate pockets only widen upward when
+  printed pump-face down. Body bores and rod holes are vertical. Only the items
+  in 7 and 9 need care.
+
+● The review confirmed the layout, rotation direction, thrust path and sealing,
+  and caught real problems: too much water slip, gears likely to bind, and
+  timing that hung on two grub screws. I'm putting the fixes into the plan and
+  then building:
+
+  - Rotors: 144 mm long, up from 100, so more seals sit in series.
+  - Shafts: 10 mm instead of 8, because the longer span would bend more. They
+    use 6900 bearings, which also have a 22 mm OD.
+  - Gears: double the backlash, with steel collars at both ends so the gears
+    only hold timing.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Agent "Pressure-test pump plan" is waiting on its own background work · 11m 7s
+
+● Agent "Pressure-test pump plan" finished · 11m 12s
+
+● Bash(cd ~/blentest;
+      PY=/tmp/claude-1000/s/050454416101/scratchpad/v/bin/python; $PY -c "
+      import manifold3d as m; print([x for x in dir(m) if x[0]!='_']);
+      print(m.Cro…)
+  ⎿  ['CircularQuality', 'CrossSection', 'Error', 'ExecutionContext', 'Join
+     Type', 'MIN_RELATIVE_PRECISION', 'Manifold', 'ManifoldCancelled', 'Man
+     ifoldError', 'Mesh', 'Mesh64', 'OpType', 'RayHit', 'triangulate', 'ver
+     … +34 lines (ctrl+o to expand)
+  ⎿  Updated pump/build.py +1 -1
+      2  import json, os, sys
+      3  import numpy as np
+      4  import trimesh
+      5 -from manifold3d import CrossSection, Manifold, JoinType, FillRul
+        -e                                                               
+      5 +from manifold3d import CrossSection, Manifold, FillRule         
+      6  from shapely.geometry import Polygon, Point, box
+      7  from shapely.ops import unary_union
+      8  from shapely.affinity import rotate as srot, translate as stra
+
+● Bash(cd ~/blentest; PY=/tmp/claude-1000/s/050454416101/scratchpad/v/bin/python
+      sed -i 's/^from manifold3d import.*/from manifold3d import CrossSection,
+      Manifold/; s/…)
+  ⎿  rotor_power        38.0 x   38.0 x  144.0    111.9 cm3  134998 tris  N
+     o error  bodies=1
+     rotor_idler        28.0 x   28.0 x  144.0     45.4 cm3  144168 tris  N
+     … +17 lines (ctrl+o to expand)
+  ⎿  Updated pump/build.py +5 -4
+       2  import json, os, sys
+       3  import numpy as np
+       4  import trimesh
+       5 -from manifold3d import CrossSection, Manifold, FillRule        
+       5 +from manifold3d import CrossSection, Manifold                  
+       6  from shapely.geometry import Polygon, Point, box
+       7 +from shapely.geometry.polygon import orient                    
+       8  from shapely.ops import unary_union
+       9  from shapely.affinity import rotate as srot, translate as stra
+      10  sys.path.insert(0, os.path.dirname(__file__))
+     ...
+      17  def cs(poly):
+      18      polys = getattr(poly, "geoms", [poly])
+      19      rings = []
+      19 -    for p in polys:                                            
+      20 +    for p in map(orient, polys):    # CrossSection wants outer 
+         +CCW, holes CW                                                  
+      21          rings.append(np.array(p.exterior.coords)[:-1])
+      22          rings += [np.array(i.coords)[:-1] for i in p.interiors]
+      22 -    return CrossSection(rings, FillRule.EvenOdd)               
+      23 +    return CrossSection(rings)                                 
+      24 
+      25  def disc(x, y, r): return Point(x, y).buffer(r, 64)
+      26  def hull(*g): return unary_union(g).convex_hull
+     ...
+      90  # ---------- housing ----------
+      91  BORES = [(0, 0, R), (C, 0, RP), (-C, 0, RP)]
+      92  OUTLINE = hull(*[disc(x, y, 7) for x, y in RODS], *[disc(sx*38,
+           sy*21, 5) for sx in (1, -1) for sy in (1, -1)])
+      92 -BORE2D = unary_union([disc(x, y, r+CREST_GAP) if False else Poi
+         -nt(x, y).buffer(r+CREST_GAP, 128) for x, y, r in BORES])       
+      93 +BORE2D = unary_union([Point(x, y).buffer(r+CREST_GAP, 128) for 
+         +x, y, r in BORES])                                             
+      94  HULL2D = hull(*[Point(x, y).buffer(r, 128) for x, y, r in BORES
+          ])
+      95 
+      96  def fixings(h, z=0, dowel_z=()):
+  ⎿  Created build/assembly.json +1
+      1 +{"printed": ["rotor_power", "rotor_idler", "body", "end_plate", 
+        +"gear_cover", "far_cap", "seal_follower", "bearing_spacer", "gea
+        +r_power", "gear_idler", "port_fitting", "crank_arm", "crank_knob
+        +", "fit_coupon"], "parts": [{"name": "body", "part": "body", "M"
+        +: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0
+        +.0], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"name": "plate_gear", "
+        +part": "end_plate", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 
+        +0.0], [0.0, 0.0, 1.0, 174.0], [0.0, 0.0, 0.0, 1.0]], "spin": 0},
+        + {"name": "face_oring_gear", "part": "oring_70x2", "M": [[1.0, 0
+        +.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 174.0], [0.
+        +0, 0.0, 0.0, 1.0]], "spin": 0}, {"name": "seal_gear_0", "part": 
+        +"oring_10x2", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], 
+        +[0.0, 0.0, 1.0, 178.4], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"nam
+        +e": "follower_gear_0", "part": "seal_follower", "M": [[1.0, 0.0,
+        + 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 179.8], [0.0, 
+        +0.0, 0.0, 1.0]], "spin": 0}, {"name": "bearing_gear_0", "part": 
+        +"bearing_6900", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]
+        +, [0.0, 0.0, 1.0, 182.3], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"n
+        +ame": "spacer_gear_0", "part": "bearing_spacer", "M": [[1.0, 0.0
+        +, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 188.3], [0.0,
+        + 0.0, 0.0, 1.0]], "spin": 1}, {"name": "collar_gear_0", "part": 
+        +"collar_10mm", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0],
+        + [0.0, 0.0, 1.0, 190.5], [0.0, 0.0, 0.0, 1.0]], "spin": 1}, {"na
+        +me": "seal_gear_1", "part": "oring_10x2", "M": [[1.0, 0.0, 0.0, 
+        +28.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 178.4], [0.0, 0.0, 
+        +0.0, 1.0]], "spin": 0}, {"name": "follower_gear_1", "part": "sea
+        +l_follower", "M": [[1.0, 0.0, 0.0, 28.0], [0.0, 1.0, 0.0, 0.0], 
+        +[0.0, 0.0, 1.0, 179.8], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"nam
+        +e": "bearing_gear_1", "part": "bearing_6900", "M": [[1.0, 0.0, 0
+        +.0, 28.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 182.3], [0.0, 0
+        +.0, 0.0, 1.0]], "spin": 0}, {"name": "spacer_gear_1", "part": "b
+        +earing_spacer",  … [+12853 chars]                               
+        \ No newline at end of file
+  ⎿  … +38 files changed (part of the diff is unavailable)
+     build/body.ply
+     stl/body.stl
+     build/end_plate.ply
+     +35 more
+
+● All 14 parts build as solids, and the verifier is next, testing interference,
+  gear mesh, sealing, overhangs and flow. · summary
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● The verifier's 3D screw gap came in at 0.14 mm, under the 0.15 mm limit,
+  because the 51° helical flank narrows the in-plane clearance. I'm widening the
+  flank clearance rather than loosening the limit, then adding screw-hand and
+  flow-direction checks and sloping the barb undersides. · summary
+
+● Bash(cd ~/blentest; PY=/tmp/claude-1000/s/050454416101/scratchpad/v/bin/python
+      sed -i 's/^FLANK_OFF = 0.125/FLANK_OFF = 0.16 /; s/^THIN = 0.05 /THIN =
+      0.06 /' pump/p…)
+  ⎿  == 1. printable files
+     PASS bearing_spacer: watertight, [12.6 12.6  2.2]; down-facing area st
+     eeper than 56 deg = 0 mm2
+     … +33 lines (ctrl+o to expand)
+  ⎿  Updated pump/params.py +2 -2
+      10  LB = LR + 2 * PLENUM  # body length
+      11  # --- fits (tune these to your printer) ---
+      12  CREST_GAP = 0.20    # rotor crest to housing bore, radial
+      13 -FLANK_OFF = 0.125   # per-rotor inward offset of flanks and roo
+         -ts                                                             
+      14 -THIN = 0.05         # extra tangential thinning per flank, at p
+         -itch radius                                                    
+      13 +FLANK_OFF = 0.16    # per-rotor inward offset of flanks and roo
+         +ts                                                             
+      14 +THIN = 0.06         # extra tangential thinning per flank, at p
+         +itch radius                                                    
+      15  BACKLASH = 0.30     # timing gears, total at pitch circle
+      16  D_BRG_POCKET = 22.15
+      17  D_LAND = 10.10      # rotor / gear bore that locates on the sha
+          ft
+  ⎿  Updated pump/build.py +1 -1
+      176      """Flange face at z=0, hose barb along +z. Flange local y 
+           maps to pump z."""
+      177      fl = box(-20, -12.5, 20, 12.5).buffer(-3).buffer(3)
+      178      m = prism(fl, 5) + cyl(22, 5, z=5, d2=17.5) + cyl(17.5, 30
+           , z=10)
+      179 -    for i in range(4): m += cyl(HOSE_ID+1.2, 5.5, z=15+6*i, d2
+          -=HOSE_ID-1.5)                                                 
+      179 +    for i in range(4): m += cyl(17.5, 1.4, z=14.1+6*i, d2=HOSE
+          +_ID+1.2) + cyl(HOSE_ID+1.2, 4.5, z=15.49+6*i, d2=17.5)        
+      180      m -= cyl(2*PORT_R, 60, z=-1)
+      181      m -= cyl(20.8, 1.55, z=-.01) - cyl(15.8, 3, z=-1)
+      182      for sx in (1, -1):
+  ⎿  Updated pump/verify.py +9 -3
+      67  lash = np.degrees(BACKLASH/2/RP)
+      68  check(min(play) > 1.5*lash, f"idler free play +{play[0]:.2f}/-{
+          play[1]:.2f} deg ({play_off:.2f} with 0.1 mm side offset); gear
+          s allow +-{lash:.2f}")
+      69 
+      70 +def sl(z): return unary_union([shapely.Polygon(c) for c in P["r
+         +otor_power"].slice(z).to_polygons() if np.hypot(*c.T).max() > 1
+         +0])                                                            
+      71 +a, c = sl(40), sl(49); same = a.symmetric_difference(b.srot(c, 
+         +360*9/LEAD, origin=(0, 0))).area                               
+      72 +opp = a.symmetric_difference(b.srot(c, -360*9/LEAD, origin=(0, 
+         +0))).area                                                      
+      73 +check(same < 2 < opp, f"power rotor is left-hand (mismatch {sam
+         +e:.2f} vs {opp:.0f} mm2): clockwise seen from the gear end move
+         +s fluid gear end -> far end")                                  
+      74 +                                                               
+      75  print("== 4. timing gears through one tooth pitch")
+      76  gg = []
+      77  for q in np.arange(0, 18, 1.5):
+     ...
+       99          if (lab[s] == i+1).sum()*h*h*dz > 2000: closed += 1; c
+           len.append((s[2].stop-s[2].start)*dz)
+      100      nseal.append(closed+1)
+      101  check(thru == 0, f"through-leak at {thru} of {len(nseal)} phas
+           es; chamber length {np.mean(clen):.1f} mm = {np.mean(clen)/LEA
+           D:.2f} leads; seal lines in series min {min(nseal)} mean {np.m
+           ean(nseal):.2f}")
+       97 -NS = np.mean(nseal)                                           
+      102 +NS = (LR-1.19*LEAD)/(LEAD/2)+1     # 1.19 leads: chamber lengt
+          +h from the finer-grid review run                              
+      103 +print(f'     mean seal lines used for slip: {NS:.2f}')        
+      104 
+      105  print("== 6. performance estimate (model, not a measurement)")
+      106  bore = unary_union([Point(x, y).buffer(r, 128) for x, y, r in
+           b.BORES])
+     ...
+      118              Re = max(rho*u*2*g/mu, 1e-9); f = max(96/Re, .316/
+           Re**.25 if Re > 2300 else 0)
+      119              u = .5*u+.5*np.sqrt(2*dpl/rho/(f*l/(2*g)+1.5))
+      120          Q += w*u*g
+      115 -    Am = 2*(2*(R+RP-C)/np.sin(np.arctan(LEAD/(2*np.pi*RP))))*.
+          -25e-6*1.5     # two meshes, contact line x gap                
+      116 -    g = .25e-3; w = Am/g; l = 2e-3; u = 1e-4                  
+      121 +    Am = 2*(2*(R+RP-C)/np.sin(np.arctan(LEAD/(2*np.pi*RP))))*2
+          +*FLANK_OFF*1e-6*1.5     # two meshes, contact line x gap      
+      122 +    g = 2*FLANK_OFF*1e-3; w = Am/g; l = 2e-3; u = 1e-4        
+      123      for _ in range(200): Re = max(rho*u*2*g/mu, 1e-9); u = .5*
+           u+.5*np.sqrt(2*dpl/rho/(96/Re*l/(2*g)+1.5))
+      124      return (Q+w*u*g)*60000
+      125  print(f"displacement {Vd/1000:.1f} mL/rev; torque {Vd*1e-9*.5e
+           5/2/np.pi:.2f} N.m hydraulic at 0.5 bar")
+  ⎿  Created docs/verify-output.txt +40
+       1 +== 1. printable files                                          
+       2 +PASS bearing_spacer: watertight, [12.6 12.6  2.2]; down-facing 
+         +area steeper than 56 deg = 0 mm2                               
+       3 +PASS body: watertight, [118.  66. 174.]; down-facing area steep
+         +er than 56 deg = 251 mm2                                       
+       4 +PASS crank_arm: watertight, [88. 28. 16.]; down-facing area ste
+         +eper than 56 deg = 61 mm2                                      
+       5 +PASS crank_knob: watertight, [24. 24. 35.]; down-facing area st
+         +eeper than 56 deg = 63 mm2                                     
+       6 +PASS end_plate: watertight, [148.  74.  15.]; down-facing area 
+         +steeper than 56 deg = 700 mm2                                  
+       7 +PASS far_cap: watertight, [118.   66.   16.5]; down-facing area
+         + steeper than 56 deg = 0 mm2                                   
+       8 +PASS fit_coupon: watertight, [58. 28. 12.]; down-facing area st
+         +eeper than 56 deg = 38 mm2                                     
+       9 +PASS gear_cover: watertight, [118.  66.  40.]; down-facing area
+         + steeper than 56 deg = 0 mm2                                   
+      10 +PASS gear_idler: watertight, [30.8 30.8 23. ]; down-facing area
+         + steeper than 56 deg = 17 mm2                                  
+      11 +PASS gear_power: watertight, [30.8 30.8 23. ]; down-facing area
+         + steeper than 56 deg = 17 mm2                                  
+      12 +PASS port_fitting: watertight, [40. 25. 40.]; down-facing area 
+         +steeper than 56 deg = 146 mm2                                  
+      13 +PASS rotor_idler: watertight, [ 28.  28. 144.]; down-facing are
+         +a steeper than 56 deg = 0 mm2                                  
+      14 +PASS rotor_power: watertight, [ 38.  38. 144.]; down-facing are
+         +a steeper than 56 deg = 34 mm2                                 
+      15 +PASS seal_follower: watertight, [22.  22.   2.5]; down-facing a
+         +rea steeper than 56 deg = 0 mm2                                
+      16 +== 2. static assembly: every pair                              
+      17 +PASS 159 overlapping-box pairs, interferences: []              
+      18 +== 3. rotors through half a turn (repeats after that)          
+      19 +PASS power/idler true 3D gap 0.181..0.182 mm                   
+      20 +PASS rotor/bore gap 0.201..0.201 mm                            
+      21 +PASS idler free play +1.67/-1.67 deg (1.29 with 0.1 mm side off
+         +set); gears allow +-0.61                                       
+      22 +PASS power rotor is left-hand (mismatch 0.17 vs 510 mm2): clock
+         +wise seen from the gear end moves fluid gear end -> far end    
+      23 +== 4. timing gears through one tooth pitch                     
+      24 +PASS overlap 0.0000 mm3, smallest gap 0.133 mm                 
+      25 +== 5. chamber sealing, ideal (zero-clearance) profile, 144 mm r
+         +otor                                                           
+      26 +PASS through-leak at 0 of 12 phases; chamber length 81.8 mm = 1
+         +.14 leads; seal lines in series min 2 mean 2.75                
+      27 +     mean seal lines used for slip: 2.62                       
+      28 +== 6. performance estimate (model, not a measurement)          
+      29 +displacement 39.3 mL/rev; torque 0.31 N.m hydraulic at 0.5 bar 
+      30 +  water      100 rpm: 0.1 bar   0.0  0.25 bar   0.0  0.5 bar   
+         +0.0  1 bar   0.0   L/min                                       
+      31 +  water      300 rpm: 0.1 bar   7.0  0.25 bar   2.6  0.5 bar   
+         +0.0  1 bar   0.0   L/min                                       
+      32 +  water      600 rpm: 0.1 bar  18.8  0.25 bar  14.4  0.5 bar   
+         +8.8  1 bar   0.5   L/min                                       
+      33 +  46 cSt oil 100 rpm: 0.1 bar   3.5  0.25 bar   2.9  0.5 bar   
+         +1.9  1 bar   0.1   L/min                                       
+      34 +  46 cSt oil 300 rpm: 0.1 bar  11.3  0.25 bar  10.7  0.5 bar   
+         +9.7  1 bar   7.9   L/min                                       
+      35 +  46 cSt oil 600 rpm: 0.1 bar  23.1  0.25 bar  22.5  0.5 bar  2
+         +1.5  1 bar  19.7   L/min                                       
+      36 +  idler side load ~53 N at 0.5 bar -> rod deflection 0.054 mm (
+         +span 197)                                                      
+      37 +  idler side load ~107 N at 1 bar -> rod deflection 0.107 mm (s
+         +pan 197)                                                       
+      38 +  total axial thrust at 0.5 bar ~112 N over three shafts       
+      39 +                                                               
+      40 +RESULT: ALL CHECKS PASS                                        
+  ⎿  … +6 files changed (part of the diff is unavailable)
+     build/port_fitting.ply
+     stl/port_fitting.stl
+     build/rotor_power.ply
+     +3 more
+
+● All hard checks pass, and the negative control with deliberately wrong
+  clearances fails as it should. The Blender assembly comes next: spinning
+  rotors, an explode slider, a cutaway and renders. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● While that renders, I'll write the build guide and debugging guide.
+
+● Bash(cd ~/blentest; cat > docs/build-guide.md <<'E'
+      # Triple-screw pump: build guide…)
+  ⎿  -rw-r--r-- 1 joeedh joeedh 8986829 Dec 14 19:36 screw_pump.blend
+
+     renders:
+     … +36 lines (ctrl+o to expand)
+  ⎿  Created docs/build-guide.md +105
+        1 +# Triple-screw pump: build guide                              
+        2 +                                                              
+        3 +One left-hand power screw drives two right-hand idlers. The th
+          +reads trap liquid in closed pockets and carry them            
+        4 +along the axis, so flow is smooth and self-priming once wet. 3
+          +9 mL per turn in theory.                                      
+        5 +                                                              
+        6 +**Status: checked in CAD, not yet printed or wet-tested.** Flo
+          +w figures below are from a leakage model.                     
+        7 +                                                              
+        8 +![cutaway](../renders/cutaway.png)                            
+        9 +                                                              
+       10 +## What to expect                                             
+       11 +Net flow in L/min, model estimate, could be off by 30% or more
+          +:                                                             
+       12 +                                                              
+       13 +| | rpm | 0.1 bar (1 m of water) | 0.25 bar | 0.5 bar | 1 bar 
+          +|                                                             
+       14 +|---|---|---|---|---|---|                                     
+       15 +| Water | 300 | 7 | 2.6 | 0 | 0 |                             
+       16 +| Water | 600 | 19 | 14 | 9 | ~0 |                            
+       17 +| 46 cSt oil | 100 | 3.5 | 2.9 | 1.9 | ~0 |                   
+       18 +| 46 cSt oil | 300 | 11 | 11 | 10 | 8 |                       
+       19 +                                                              
+       20 +- It is at its best with oil. Water leaks back through printed
+          + clearances, so it needs speed.                               
+       21 +- The hand crank is for oil and for checking free rotation. It
+          + will not move water usefully.                                
+       22 +- Limits: 0.5 bar continuous, 1 bar short peaks, 600 rpm. Abov
+          +e about 400 rpm on water, keep the suction lift short.        
+       23 +                                                              
+       24 +**Never run it against a closed outlet.** With oil a drill can
+          + push it to several bar and burst the print. Fit a relief     
+       25 +valve or a bypass tee in the discharge line and set the drill 
+          +clutch low. Do not run it dry, do not reverse it under load,  
+       26 +and do not use it for drinking water, fuel or hot liquids.    
+       27 +                                                              
+       28 +## Buy                                                        
+       29 +| Qty | Part |                                                
+       30 +|---|---|                                                     
+       31 +| 1 | 10 mm ground steel rod, 300 mm (power shaft). Stainless 
+          +if pumping water |                                            
+       32 +| 2 | 10 mm ground steel rod, 250 mm (idler shafts) |         
+       33 +| 6 | 6900-2RS bearing, 10x22x6 |                             
+       34 +| 6 | 10 mm steel shaft collar, 20 OD x 10 wide (DIN 705) |   
+       35 +| 6 | O-ring 10x2, NBR (shaft seals) |                        
+       36 +| 2 | O-ring 70x2 (end faces) |                               
+       37 +| 2 | O-ring 16x2 (ports) |                                   
+       38 +| 6 | M5 threaded rod, 280 mm |                               
+       39 +| 24 / 24 | M5 nuts / M5 washers, 10 OD |                     
+       40 +| 4 | 4x16 steel dowel pin |                                  
+     … +65 lines (ctrl+o to expand)
+  ⎿  Created docs/debugging.md +23
+       1 +# Debugging guide (running notes)                              
+       2 +                                                               
+       3 +## Built pump                                                  
+       4 +| Symptom | Likely cause | Fix |                               
+       5 +|---|---|---|                                                  
+       6 +| Hard spot once per turn | Rotor bent or off-centre on its rod
+         + | Find it by dry-spinning pairs; sand the crest, or reprint | 
+       7 +| Hard spot every few degrees | Gears too tight | Raise `BACKLA
+         +SH` (0.30 -> 0.40), check axial alignment of the three gears | 
+       8 +| Clicking, then worse under load | Timing slipped, screws touc
+         +hing | Redo step 8 and file flats for the grub screws |        
+       9 +| Tight only when rods are tightened | Plate warped or dowels b
+         +inding | Sand plate face flat; loosen, spin, retighten in a cro
+         +ss |                                                           
+      10 +| No flow | Turning backwards, not primed, or too slow on water
+         + | Clockwise from behind the drill; fill through discharge; mor
+         +e rpm |                                                        
+      11 +| Flow drops sharply with height | Leak-back | Normal on water.
+         + Reduce `CREST_GAP` to 0.15 if your printer allows |           
+      12 +| Drip at a shaft | Gland printed oversize, scratched rod | Mea
+         +sure gland, adjust `D_GLAND`, polish rod |                     
+      13 +| Weeping through the body wall | Too few walls | 6+ walls, hot
+         +ter nozzle, or thin epoxy coat inside a test piece |           
+      14 +| Air bubbles in discharge | Suction leak | Reseat suction O-ri
+         +ng, clamp hose |                                               
+      15 +                                                               
+      16 +## Design and code                                             
+      17 +- **A sealed-looking cross-section is not proof of sealing.** T
+         +wo-rotor profiles have no gap in any 2D slice, yet chambers sti
+         +ll join                                                        
+      18 +  along the axis. Always label the 3D fluid volume (`verify.py`
+         + section 5, `analysis/profile_study.py`).                      
+      19 +- When voxel labelling, axial step must be small (about 1 degre
+         +e of twist); 3.75 degrees per slice jumps across real walls.   
+      20 +- In-plane flank clearance shrinks by about cos(51 deg) when me
+         +asured square to the thread. 0.25 in-plane was only 0.14 real; 
+         +`FLANK_OFF` was raised to 0.16.                                
+      21 +- `manifold3d.CrossSection` has no fill-rule argument in curren
+         +t versions: outer loops must be CCW and holes CW (`orient` in `
+         +cs()`).                                                        
+      22 +- To confirm that `verify.py` still catches errors, set `CREST_
+         +GAP = -0.05` and `BACKLASH = -0.2` in a scratch copy: sections 
+         +2, 3 and 4 must fail.                                          
+      23 +- `build/*.ply` are in assembly coordinates for Blender; `stl/*
+         +.stl` are turned for printing. Do not mix them.                
+
+● Background command "cd ~/blentest; cat > pump/blender_scene.py <<'E'
+  """blender --background --factory-startup --python pump/blender_scene.py
+  Builds screw_pump.blend (1 unit = 1 mm) and renders/. Run build.py first. In
+  the file: press play to spin; select PUMP and drag its "explode" property
+  (0..1); enable the "Cutaway" modifiers on the housing parts for a section
+  view.""" import bpy, json, math, os from mathutils import Matrix, Vector ROOT
+  = os.path.dirname(os.path.dirname(os.path.abspath(__fil ... [7567 characters
+  truncated] ... =os.path.join(ROOT, "screw_pump.blend"), compress=True)
+  print("SAVED") E time ~/blender-5.3.1-linux-x64/blender --background
+  --factory-startup --python-exit-code 1 --python pump/blender_scene.py 2>&1 |
+  grep -vE "^(Fra|Info)|Sample" | tail -15; ls -la renders screw_pump.blend"
+  completed (exit code 0)
+
+  Read 3 files (ctrl+o to expand)
+
+● Bash(cd ~/blentest; echo 'build/' >> .gitignore; git status --short; ls stl;
+      tail -1 docs/verify-output.txt; grep -rn CLAUDENOTE . --include=*.py | wc
+      -l)
+  ⎿  ?? .gitignore
+     ?? analysis/
+     ?? docs/
+     … +22 lines (ctrl+o to expand)
+  ⎿  Updated .gitignore +1
+      1  .venv/
+      2  __pycache__/
+      3  *.blend1
+      4 +build/                                                          
+● The screw pump is designed and ready to print: 14 STL files, an animated
+  Blender assembly and a build guide. It passes all my CAD checks, but nothing 
+  has been printed or tested with liquid yet.
+
+  It's a triple-screw pump. One driven screw turns between two idlers, and the
+  threads carry sealed pockets of liquid along the body. I first tried two
+  screws, but every version I simulated leaked from end to end.
+
+  ┌─────────────┬───────────────────────────────────────────────────────────┐
+  │             │                                                           │
+  ├─────────────┼───────────────────────────────────────────────────────────┤
+  │ Size        │ About 270 mm long without the drive shaft; the tallest    │
+  │             │ print is 174 mm, so it needs a 180 mm printer             │
+  ├─────────────┼───────────────────────────────────────────────────────────┤
+  │ Output per  │ 39 mL in theory                                           │
+  │ turn        │                                                           │
+  ├─────────────┼───────────────────────────────────────────────────────────┤
+  │ Pressure    │ 0.5 bar continuous, 1 bar in short peaks                  │
+  ├─────────────┼───────────────────────────────────────────────────────────┤
+  │ Drive       │ Drill or shaft coupler; optional printed hand crank       │
+  ├─────────────┼───────────────────────────────────────────────────────────┤
+  │ Main        │ 10 mm steel rod, six 6900-2RS bearings, O-rings, steel    │
+  │ hardware    │ collars, M5 threaded rod                                  │
+  └─────────────┴───────────────────────────────────────────────────────────┘
+
+  Checks: no parts collide, the screws keep about 0.18 mm between them through a
+  full turn, and everything should print without supports. An independent
+  review of the plan also led to longer screws, thicker shafts and looser gears.
+
+  Before you build
+  - Better with oil than water: water leaks back through the printed clearances.
+    At 0.5 bar I estimate about 10 L/min of oil at 300 rpm. Water needs about
+    600 rpm for 9 L/min, and at 300 rpm nothing comes out. These are model
+    figures and could be off by 30% or more.
+  - The hand crank won't usefully pump water: it's for oil and for checking that
+    the pump turns freely.
+  - Never run it with the outlet closed: a drill could build enough pressure to
+    burst it. Fit a relief valve or bypass.
+  - Print fit_coupon.stl first: it tests the bearing, shaft and seal fits on
+    your printer. If any are off, change the matching values in pump/params.py
+    and rebuild.
+  - Take care setting the gears (step 8 in the guide): this is what keeps the
+    plastic screws from rubbing.
+
+  In the Blender file, press play to see it turn, or select PUMP and drag its
+  explode property to pull it apart. Nothing is committed to git yet.
+
+  Everything is in /home/joeedh/blentest; start with:
+  - docs/build-guide.md
+  - docs/debugging.md
+  - screw_pump.blend
+  - stl/
+  - renders/
+
+✻ Churned for 30m 47s · done 7:37 PM
+
+❯ commit, then create a webgl viewer, set up a github action to create a gh     
+  pages to host it and link to it from the repo's readme.md (also, create a     
+  readme.md with the link to the demo on top followed by the build              
+  instructions)                                                                 
+
+● I'll check the git remote, GitHub access, and a file I didn't create
+  (initial-prompt.txt) before committing.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● initial-prompt.txt is already committed and the repo is public with your gh
+  login working, so I'll commit the pump first, then pin the Python versions and
+  strip local paths from the .blend. · summary
+
+● Bash(cd ~/blentest; PY=/tmp/claude-1000/s/050454416101/scratchpad/v/bin
+      $PY/pip freeze | grep -iE '^(numpy|scipy|shapely|manifold3d|trimesh)=' >
+      requirements.txt; ca…)
+  ⎿  manifold3d==4.0.0
+     numpy==2.5.5
+     scipy==1.18.1
+     … +50 lines (ctrl+o to expand)
+  ⎿  Updated requirements.txt +5 -5
+      1 -numpy                                                           
+      2 -scipy                                                           
+      3 -shapely                                                         
+      4 -manifold3d                                                      
+      5 -trimesh                                                         
+      1 +manifold3d==4.0.0                                               
+      2 +numpy==2.5.5                                                    
+      3 +scipy==1.18.1                                                   
+      4 +shapely==2.2.0                                                  
+      5 +trimesh==5.2.5                                                  
+  ⎿  Updated pump/blender_scene.py +1
+      121  for o, _ in objs:
+      122      if "Cutaway" in o.modifiers: o.modifiers["Cutaway"].show_r
+           ender = False
+      123  root["explode"] = 0.0; look((-330, -560, 330), (10, 0, 35), 50
+           )
+      124 +sc.render.filepath = "//renders/"     # keep local paths out o
+          +f the saved file                                              
+      125  bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "screw
+           _pump.blend"), compress=True)
+      126  print("SAVED")
+  ⎿  … +1 file changed (part of the diff is unavailable)
+     screw_pump.blend
+
+● The pump design is committed, and I'm now building the three.js and Vite
+  viewer, with CI generating its geometry from the pump source so the demo stays
+  in sync. The helical screws make the sealed pockets move in step with
+  rotation, so the animation shows the real pumping action. · summary
+
+● Bash(cd ~/blentest; python3 - <<'E'
+      p='pump/build.py'; s=open(p).read()…)
+  ⎿   M pump/blender_scene.py
+      M pump/build.py
+     ?? pump/export_web.py
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated pump/build.py +15 -2
+      268          add(f"port_{n}", "port_fitting", T(0, Y_TOP, z, up));
+           add(f"port_oring_{n}", "oring_16x2", T(0, Y_TOP+.775, z, up))
+      269      return out
+      270 
+      271 +def explode(name, part, z):                                   
+      272 +    """(y, z) offset of an instance in the exploded view; used
+          + by Blender and the web viewer."""                            
+      273 +    g = 1 if z > LB/2 else -1                                 
+      274 +    if part == "port_fitting": return (75, 0)                 
+      275 +    if part == "oring_16x2": return (38, 0)                   
+      276 +    if part == "nut_M5": return (0, g*(120 if "_in_" in name e
+          +lse 290 if g > 0 else 225))                                   
+      277 +    table = dict(dowel_4x16=25, oring_70x2=45, end_plate=85, o
+          +ring_10x2=110, seal_follower=122, bearing_6900=138,           
+      278 +                 bearing_spacer=152, collar_10mm=168, gear_pow
+          +er=195, gear_idler=195, gear_cover=265, far_cap=205)          
+      279 +    return (0, g*table.get(part, 0))                          
+      280 +                                                              
+      281 +def instances():                                              
+      282 +    return [dict(name=n, part=p, M=np.asarray(M).tolist(), spi
+          +n=s, explode=explode(n, p, M[2, 3]))                          
+      283 +            for n, p, M, s in assembly()]                     
+      284 +                                                              
+      285  # STL orientation on the bed (parts not listed print as modell
+           ed)
+      286  PRINT_FLIP = {"gear_cover", "far_cap", "crank_knob"}
+      287 
+     ...
+      299                  b = q.bounding_box(); q = q.translate((-(b[0]+
+           b[3])/2, -(b[1]+b[4])/2, -b[2]))
+      300                  to_mesh(q).export(os.path.join(ROOT, "stl", n+
+           ".stl"))
+      301                  print(f"{n:16s} {b[3]-b[0]:6.1f} x {b[4]-b[1]:
+           6.1f} x {b[5]-b[2]:6.1f}  {m.volume()/1000:7.1f} cm3  {m.num_t
+           ri()} tris  {m.status()}  bodies={len(m.decompose())}")
+      288 -    json.dump(dict(printed=list(printed), parts=[dict(name=n, 
+          -part=p, M=np.asarray(M).tolist(), spin=s) for n, p, M, s in as
+          -sembly()]),                                                   
+      289 -              open(os.path.join(ROOT, "build", "assembly.json"
+          -), "w"))                                                      
+      302 +    json.dump(dict(printed=list(printed), parts=instances()), 
+          +open(os.path.join(ROOT, "build", "assembly.json"), "w"))      
+  ⎿  Updated pump/blender_scene.py +1 -12
+      52          for k in fc.keyframe_points: k.interpolation = "LINEAR"
+      53      spin[x] = e
+      54 
+      55 -def explode(n, p, z):                                          
+      56 -    g = 1 if z > 87 else -1                                    
+      57 -    if p == "body": return (0, 0)                              
+      58 -    if p.startswith("port"): return (75 if p == "port_fitting" 
+         -else 0, 0)                                                     
+      59 -    if p == "oring_16x2": return (38, 0)                       
+      60 -    table = dict(dowel_4x16=25, oring_70x2=45, end_plate=85, or
+         -ing_10x2=110, seal_follower=122, bearing_6900=138,             
+      61 -                 bearing_spacer=152, collar_10mm=168, gear_powe
+         -r=195, gear_idler=195, gear_cover=265, far_cap=205)            
+      62 -    if p in table: return (0, g*table[p])                      
+      63 -    if p == "nut_M5": return (0, g*(120 if "_in_" in n else 290
+         - if g > 0 else 225))                                           
+      64 -    if p.startswith(("rotor", "shaft")): return (0, 0)         
+      65 -    return (0, 0)                                              
+      55  def drive(o, idx, k):
+      56      if not k: return
+      57      d = o.driver_add("location", idx).driver; base = o.location
+          [idx]; d.type = "SCRIPTED"
+     ...
+      71          e = spin[int(round(T[0][3]))]; o.parent = e; T = Matrix
+          .Translation((-T[0][3], 0, 0)) @ T
+      72      else: o.parent = root
+      73      o.matrix_basis = T
+      85 -    ey, ez = explode(q["name"], q["part"], q["M"][2][3]); drive
+         -(o, 1, ey); drive(o, 2, ez)                                    
+      74 +    ey, ez = q["explode"]; drive(o, 1, ey); drive(o, 2, ez)    
+      75      if q["part"] in HOUSE:
+      76          m = o.modifiers.new("Cutaway", "BOOLEAN"); m.object = c
+          ut; m.operation = "DIFFERENCE"; m.solver = "MANIFOLD"
+      77          m.show_viewport = m.show_render = False
+  ⎿  Created pump/export_web.py +64
+       1 +"""Export light geometry and metadata for the web viewer into v
+         +iewer/public/."""                                              
+       2 +import json, os, shutil, sys                                   
+       3 +from collections import Counter                                
+       4 +import numpy as np, trimesh                                    
+       5 +sys.path.insert(0, os.path.dirname(__file__))                  
+       6 +from params import *                                           
+       7 +import build as b                                              
+       8 +                                                               
+       9 +OUT = os.path.join(b.ROOT, "viewer", "public")                 
+      10 +                                                               
+      11 +def chamber():                                                 
+      12 +    """One closed liquid pocket between ideal screws. It moves 
+         +along the axis by one lead per turn."""                        
+      13 +    A, B = b.profiles(0, 0); g = .12; L = 4*LEAD; n = int(L/.6)
+         +; tw = 360*L/LEAD                                              
+      14 +    scr = b.Manifold.extrude(b.cs(A.buffer(g)), L, n, -tw)     
+      15 +    idl = b.Manifold.extrude(b.cs(b.srot(B.buffer(g), 180+180/b
+         +.N, origin=(0, 0))), L, n, tw)                                 
+      16 +    bore = b.unary_union([b.Point(x, y).buffer(r, 96) for x, y,
+         + r in b.BORES])                                                
+      17 +    fluid = b.prism(bore, L) - scr - idl.translate((C, 0, 0)) -
+         + idl.translate((-C, 0, 0))                                     
+      18 +    whole = []                                                 
+      19 +    for m in fluid.decompose():                                
+      20 +        z0, z1 = m.bounding_box()[2], m.bounding_box()[5]      
+      21 +        if z0 > .1 and z1 < L-.1 and m.volume() > 3000: whole.a
+         +ppend((z0, z1, m))                                             
+      22 +    assert whole, "no closed chamber found"                    
+      23 +    z0, z1, m = min(whole, key=lambda w: abs((w[0]+w[1])/2-L/2)
+         +)                                                              
+      24 +    print(f"chamber: {len(whole)} closed, {m.volume()/1000:.1f}
+         + mL, {z1-z0:.1f} mm long")                                     
+      25 +    return m, z0, z1                                           
+      26 +                                                               
+      27 +# label, kind, what it does                                    
+      28 +INFO = dict(                                                   
+      29 +    rotor_power=("Power screw", "Driven by the input shaft. Lef
+         +t-hand thread."),                                              
+      30 +    rotor_idler=("Idler screw", "Right-hand thread. Seals the p
+         +ower screw's grooves into closed pockets."),                   
+      31 +    body=("Body", "Three overlapping bores with a port at each 
+         +end."),                                                        
+      32 +    end_plate=("End plate", "Carries the seals and bearings. Th
+         +e same part fits both ends."),                                 
+      33 +    gear_cover=("Gear cover", "Holds the grease around the timi
+         +ng gears."),                                                   
+      34 +    far_cap=("Far cap", "Covers the thrust collars."),         
+      35 +    seal_follower=("Seal follower", "Traps the shaft O-ring. Th
+         +e bearing holds it in place."),                                
+      36 +    bearing_spacer=("Bearing spacer", "Passes thrust from the c
+         +ollar to the bearing's inner ring only."),                     
+      37 +    gear_power=("Timing gear, power", "Keeps the screws in step
+         + so they never touch."),                                       
+      38 +    gear_idler=("Timing gear, idler", "Opposite helix to the po
+         +wer gear."),                                                   
+      39 +    port_fitting=("Hose fitting", "For 19 mm hose. Suction is a
+         +t the gear end."),                                             
+      40 +    crank_arm=("Crank arm", "Optional. For oil and for checking
+         + free rotation."),                                             
+     … +24 lines (ctrl+o to expand)
+  ⎿  Updated build/assembly.json +1 -1
+      1 -{"printed": ["rotor_power", "rotor_idler", "body", "end_plate", 
+        -"gear_cover", "far_cap", "seal_follower", "bearing_spacer", "gea
+        -r_power", "gear_idler", "port_fitting", "crank_arm", "crank_knob
+        -", "fit_coupon"], "parts": [{"name": "body", "part": "body", "M"
+        -: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0
+        -.0], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"name": "plate_gear", "
+        -part": "end_plate", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 
+        -0.0], [0.0, 0.0, 1.0, 174.0], [0.0, 0.0, 0.0, 1.0]], "spin": 0},
+        - {"name": "face_oring_gear", "part": "oring_70x2", "M": [[1.0, 0
+        -.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 174.0], [0.
+        -0, 0.0, 0.0, 1.0]], "spin": 0}, {"name": "seal_gear_0", "part": 
+        -"oring_10x2", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], 
+        -[0.0, 0.0, 1.0, 178.4], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"nam
+        -e": "follower_gear_0", "part": "seal_follower", "M": [[1.0, 0.0,
+        - 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 179.8], [0.0, 
+        -0.0, 0.0, 1.0]], "spin": 0}, {"name": "bearing_gear_0", "part": 
+        -"bearing_6900", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]
+        -, [0.0, 0.0, 1.0, 182.3], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"n
+        -ame": "spacer_gear_0", "part": "bearing_spacer", "M": [[1.0, 0.0
+        -, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 188.3], [0.0,
+        - 0.0, 0.0, 1.0]], "spin": 1}, {"name": "collar_gear_0", "part": 
+        -"collar_10mm", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0],
+        - [0.0, 0.0, 1.0, 190.5], [0.0, 0.0, 0.0, 1.0]], "spin": 1}, {"na
+        -me": "seal_gear_1", "part": "oring_10x2", "M": [[1.0, 0.0, 0.0, 
+        -28.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 178.4], [0.0, 0.0, 
+        -0.0, 1.0]], "spin": 0}, {"name": "follower_gear_1", "part": "sea
+        -l_follower", "M": [[1.0, 0.0, 0.0, 28.0], [0.0, 1.0, 0.0, 0.0], 
+        -[0.0, 0.0, 1.0, 179.8], [0.0, 0.0, 0.0, 1.0]], "spin": 0}, {"nam
+        -e": "bearing_gear_1", "part": "bearing_6900", "M": [[1.0, 0.0, 0
+        -.0, 28.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 182.3], [0.0, 0
+        -.0, 0.0, 1.0]], "spin": 0}, {"name": "spacer_gear_1", "part": "b
+        -earing_spacer",  … [+12853 chars]                               
+        \ No newline at end of file
+      1 +{"printed": ["rotor_power", "rotor_idler", "body", "end_plate", 
+        +"gear_cover", "far_cap", "seal_follower", "bearing_spacer", "gea
+        +r_power", "gear_idler", "port_fitting", "crank_arm", "crank_knob
+        +", "fit_coupon"], "parts": [{"name": "body", "part": "body", "M"
+        +: [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0
+        +.0], [0.0, 0.0, 0.0, 1.0]], "spin": 0, "explode": [0, 0]}, {"nam
+        +e": "plate_gear", "part": "end_plate", "M": [[1.0, 0.0, 0.0, 0.0
+        +], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 174.0], [0.0, 0.0, 0.0,
+        + 1.0]], "spin": 0, "explode": [0, 85]}, {"name": "face_oring_gea
+        +r", "part": "oring_70x2", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0,
+        + 0.0, 0.0], [0.0, 0.0, 1.0, 174.0], [0.0, 0.0, 0.0, 1.0]], "spin
+        +": 0, "explode": [0, 45]}, {"name": "seal_gear_0", "part": "orin
+        +g_10x2", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0,
+        + 0.0, 1.0, 178.4], [0.0, 0.0, 0.0, 1.0]], "spin": 0, "explode": 
+        +[0, 110]}, {"name": "follower_gear_0", "part": "seal_follower", 
+        +"M": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0
+        +, 179.8], [0.0, 0.0, 0.0, 1.0]], "spin": 0, "explode": [0, 122]}
+        +, {"name": "bearing_gear_0", "part": "bearing_6900", "M": [[1.0,
+        + 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 182.3], [
+        +0.0, 0.0, 0.0, 1.0]], "spin": 0, "explode": [0, 138]}, {"name": 
+        +"spacer_gear_0", "part": "bearing_spacer", "M": [[1.0, 0.0, 0.0,
+        + 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 188.3], [0.0, 0.0, 
+        +0.0, 1.0]], "spin": 1, "explode": [0, 152]}, {"name": "collar_ge
+        +ar_0", "part": "collar_10mm", "M": [[1.0, 0.0, 0.0, 0.0], [0.0, 
+        +1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 190.5], [0.0, 0.0, 0.0, 1.0]], "
+        +spin": 1, "explode": [0, 168]}, {"name": "seal_gear_1", "part": 
+        +"oring_10x2", "M": [[1.0, 0.0, 0.0, 28.0], [0.0, 1.0, 0.0, 0.0],
+        + [0.0, 0.0, 1.0, 178.4], [0.0, 0.0, 0.0, 1.0]], "spin": 0, "expl
+        +ode": [0, 110]}, {"name": "follower_gear_1", "part": "seal_follo
+        +wer", "M": [[1.0, 0.0, 0.0, 28.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0
+        +.0, 1.0, 179.8], [0.0, 0.0, 0.0, 1.0]], "spin": 0, "explode": [0
+        +, 122]}, {"name" … [+14611 chars]                               
+        \ No newline at end of file
+  ⎿  Created viewer/public/pump.json +1
+      1 +{"parts": [{"id": "rotor_power", "label": "Power screw", "note":
+        + "Driven by the input shaft. Left-hand thread.", "printed": true
+        +, "qty": 1, "shown": true}, {"id": "rotor_idler", "label": "Idle
+        +r screw", "note": "Right-hand thread. Seals the power screw's gr
+        +ooves into closed pockets.", "printed": true, "qty": 2, "shown":
+        + true}, {"id": "body", "label": "Body", "note": "Three overlappi
+        +ng bores with a port at each end.", "printed": true, "qty": 1, "
+        +shown": true}, {"id": "end_plate", "label": "End plate", "note":
+        + "Carries the seals and bearings. The same part fits both ends."
+        +, "printed": true, "qty": 2, "shown": true}, {"id": "gear_cover"
+        +, "label": "Gear cover", "note": "Holds the grease around the ti
+        +ming gears.", "printed": true, "qty": 1, "shown": true}, {"id": 
+        +"far_cap", "label": "Far cap", "note": "Covers the thrust collar
+        +s.", "printed": true, "qty": 1, "shown": true}, {"id": "seal_fol
+        +lower", "label": "Seal follower", "note": "Traps the shaft O-rin
+        +g. The bearing holds it in place.", "printed": true, "qty": 6, "
+        +shown": true}, {"id": "bearing_spacer", "label": "Bearing spacer
+        +", "note": "Passes thrust from the collar to the bearing's inner
+        + ring only.", "printed": true, "qty": 6, "shown": true}, {"id": 
+        +"gear_power", "label": "Timing gear, power", "note": "Keeps the 
+        +screws in step so they never touch.", "printed": true, "qty": 1,
+        + "shown": true}, {"id": "gear_idler", "label": "Timing gear, idl
+        +er", "note": "Opposite helix to the power gear.", "printed": tru
+        +e, "qty": 2, "shown": true}, {"id": "port_fitting", "label": "Ho
+        +se fitting", "note": "For 19 mm hose. Suction is at the gear end
+        +.", "printed": true, "qty": 2, "shown": true}, {"id": "crank_arm
+        +", "label": "Crank arm", "note": "Optional. For oil and for chec
+        +king free rotation.", "printed": true, "qty": 1, "shown": false}
+        +, {"id": "crank_knob", "label": "Crank knob", "note": "Optional.
+        +", "printed": true, "qty": 1, "shown": false}, {"id": "fit_coupo
+        +n", "label": "Fit test", "note": "Print this first to check bear
+        +ing, shaft and s … [+17912 chars]                               
+        \ No newline at end of file
+  ⎿  … +19 files changed (part of the diff is unavailable)
+     viewer/public/stl/body.stl
+     viewer/public/stl/end_plate.stl
+     viewer/public/stl/gear_cover.stl
+     +16 more
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd ~/blentest; python3 - <<'E'
+      p='pump/build.py'; s=open(p).read()…)
+  ⎿  chamber: 5 closed, 18.4 mL, 83.9 mm long
+     106752 triangles, 1.93 MB
+
+     added 16 packages in 11s
+  ⎿  Updated pump/build.py +2 -2
+      75      return (srot(A, np.degrees(q), origin=(0, 0)),
+      76              stra(srot(B, 180+180/N-np.degrees(q), origin=(0, 0)
+          ), side*C, 0))
+      77 
+      78 -def rotor(poly, crest, hand):                                  
+      79 -    m = Manifold.extrude(cs(poly), LR, int(LR/0.6), hand*360*LR
+         -/LEAD)                                                         
+      78 +def rotor(poly, crest, hand, step=0.6):                        
+      79 +    m = Manifold.extrude(cs(poly), LR, int(LR/step), hand*360*L
+         +R/LEAD)                                                        
+      80      ch = 0.5
+      81      env = (cyl(2*crest-2*ch+.02, ch, d2=2*crest+.02, seg=256) +
+           cyl(2*crest+.02, LR-2*ch, z=ch, seg=256)
+      82             + cyl(2*crest+.02, ch, z=LR-ch, d2=2*crest-2*ch+.02,
+           seg=256))
+  ⎿  Updated pump/export_web.py +5 -2
+      10 
+      11  def chamber():
+      12      """One closed liquid pocket between ideal screws. It moves 
+          along the axis by one lead per turn."""
+      13 -    A, B = b.profiles(0, 0); g = .12; L = 4*LEAD; n = int(L/.6)
+         -; tw = 360*L/LEAD                                              
+      13 +    A, B = b.profiles(0, 0); A, B = A.simplify(.03), B.simplify
+         +(.03)                                                          
+      14 +    g = .2; L = 4*LEAD; n = int(L/1.5); tw = 360*L/LEAD        
+      15      scr = b.Manifold.extrude(b.cs(A.buffer(g)), L, n, -tw)
+      16      idl = b.Manifold.extrude(b.cs(b.srot(B.buffer(g), 180+180/b
+          .N, origin=(0, 0))), L, n, tw)
+      17      bore = b.unary_union([b.Point(x, y).buffer(r, 96) for x, y,
+           r in b.BORES])
+     ...
+      52      extra = dict(crank_arm=1, crank_knob=1, fit_coupon=1)
+      53      sc = trimesh.Scene(); tris = 0
+      54      ch, z0, z1 = chamber()
+      55 +    A, B = (p.simplify(.03) for p in b.profiles())      # coars
+         +er screws: the print files stay untouched                      
+      56 +    printed.update(rotor_power=b.rotor(A, R, -1, 1.5), rotor_id
+         +ler=b.rotor(B, RP, 1, 1.5))                                    
+      57      for name, m in {**printed, **bought, "chamber": ch}.items()
+          :
+      58          if name in extra: continue
+      56 -        t = b.to_mesh(m.simplify(.012)); tris += len(t.faces)  
+      59 +        t = b.to_mesh(m.simplify(.03)); tris += len(t.faces)   
+      60          sc.add_geometry(t, node_name=name, geom_name=name)
+      61      sc.export(os.path.join(OUT, "model.glb"))
+      62      for k in printed: shutil.copy(os.path.join(b.ROOT, "stl", k
+          +".stl"), os.path.join(OUT, "stl"))
+  ⎿  Updated viewer/public/pump.json +1 -1
+      1 -{"parts": [{"id": "rotor_power", "label": "Power screw", "note":
+        - "Driven by the input shaft. Left-hand thread.", "printed": true
+        -, "qty": 1, "shown": true}, {"id": "rotor_idler", "label": "Idle
+        -r screw", "note": "Right-hand thread. Seals the power screw's gr
+        -ooves into closed pockets.", "printed": true, "qty": 2, "shown":
+        - true}, {"id": "body", "label": "Body", "note": "Three overlappi
+        -ng bores with a port at each end.", "printed": true, "qty": 1, "
+        -shown": true}, {"id": "end_plate", "label": "End plate", "note":
+        - "Carries the seals and bearings. The same part fits both ends."
+        -, "printed": true, "qty": 2, "shown": true}, {"id": "gear_cover"
+        -, "label": "Gear cover", "note": "Holds the grease around the ti
+        -ming gears.", "printed": true, "qty": 1, "shown": true}, {"id": 
+        -"far_cap", "label": "Far cap", "note": "Covers the thrust collar
+        -s.", "printed": true, "qty": 1, "shown": true}, {"id": "seal_fol
+        -lower", "label": "Seal follower", "note": "Traps the shaft O-rin
+        -g. The bearing holds it in place.", "printed": true, "qty": 6, "
+        -shown": true}, {"id": "bearing_spacer", "label": "Bearing spacer
+        -", "note": "Passes thrust from the collar to the bearing's inner
+        - ring only.", "printed": true, "qty": 6, "shown": true}, {"id": 
+        -"gear_power", "label": "Timing gear, power", "note": "Keeps the 
+        -screws in step so they never touch.", "printed": true, "qty": 1,
+        - "shown": true}, {"id": "gear_idler", "label": "Timing gear, idl
+        -er", "note": "Opposite helix to the power gear.", "printed": tru
+        -e, "qty": 2, "shown": true}, {"id": "port_fitting", "label": "Ho
+        -se fitting", "note": "For 19 mm hose. Suction is at the gear end
+        -.", "printed": true, "qty": 2, "shown": true}, {"id": "crank_arm
+        -", "label": "Crank arm", "note": "Optional. For oil and for chec
+        -king free rotation.", "printed": true, "qty": 1, "shown": false}
+        -, {"id": "crank_knob", "label": "Crank knob", "note": "Optional.
+        -", "printed": true, "qty": 1, "shown": false}, {"id": "fit_coupo
+        -n", "label": "Fit test", "note": "Print this first to check bear
+        -ing, shaft and s … [+17912 chars]                               
+        \ No newline at end of file
+      1 +{"parts": [{"id": "rotor_power", "label": "Power screw", "note":
+        + "Driven by the input shaft. Left-hand thread.", "printed": true
+        +, "qty": 1, "shown": true}, {"id": "rotor_idler", "label": "Idle
+        +r screw", "note": "Right-hand thread. Seals the power screw's gr
+        +ooves into closed pockets.", "printed": true, "qty": 2, "shown":
+        + true}, {"id": "body", "label": "Body", "note": "Three overlappi
+        +ng bores with a port at each end.", "printed": true, "qty": 1, "
+        +shown": true}, {"id": "end_plate", "label": "End plate", "note":
+        + "Carries the seals and bearings. The same part fits both ends."
+        +, "printed": true, "qty": 2, "shown": true}, {"id": "gear_cover"
+        +, "label": "Gear cover", "note": "Holds the grease around the ti
+        +ming gears.", "printed": true, "qty": 1, "shown": true}, {"id": 
+        +"far_cap", "label": "Far cap", "note": "Covers the thrust collar
+        +s.", "printed": true, "qty": 1, "shown": true}, {"id": "seal_fol
+        +lower", "label": "Seal follower", "note": "Traps the shaft O-rin
+        +g. The bearing holds it in place.", "printed": true, "qty": 6, "
+        +shown": true}, {"id": "bearing_spacer", "label": "Bearing spacer
+        +", "note": "Passes thrust from the collar to the bearing's inner
+        + ring only.", "printed": true, "qty": 6, "shown": true}, {"id": 
+        +"gear_power", "label": "Timing gear, power", "note": "Keeps the 
+        +screws in step so they never touch.", "printed": true, "qty": 1,
+        + "shown": true}, {"id": "gear_idler", "label": "Timing gear, idl
+        +er", "note": "Opposite helix to the power gear.", "printed": tru
+        +e, "qty": 2, "shown": true}, {"id": "port_fitting", "label": "Ho
+        +se fitting", "note": "For 19 mm hose. Suction is at the gear end
+        +.", "printed": true, "qty": 2, "shown": true}, {"id": "crank_arm
+        +", "label": "Crank arm", "note": "Optional. For oil and for chec
+        +king free rotation.", "printed": true, "qty": 1, "shown": false}
+        +, {"id": "crank_knob", "label": "Crank knob", "note": "Optional.
+        +", "printed": true, "qty": 1, "shown": false}, {"id": "fit_coupo
+        +n", "label": "Fit test", "note": "Print this first to check bear
+        +ing, shaft and s … [+17912 chars]                               
+        \ No newline at end of file
+  ⎿  Created viewer/package.json +8
+      1 +{                                                               
+      2 +  "name": "screw-pump-viewer",                                  
+      3 +  "private": true,                                              
+      4 +  "type": "module",                                             
+      5 +  "scripts": { "dev": "vite", "build": "vite build", "preview": 
+        +"vite preview" },                                               
+      6 +  "dependencies": { "three": "0.187.0" },                       
+      7 +  "devDependencies": { "vite": "8.4.3" }                        
+      8 +}                                                               
+  ⎿  Created viewer/vite.config.js +3
+      1 +import { defineConfig } from 'vite'                             
+      2 +// Relative base: works at any GitHub Pages path.               
+      3 +export default defineConfig({ base: './', build: { chunkSizeWarn
+        +ingLimit: 900 } })                                              
+  ⎿  … +6 files changed (part of the diff is unavailable)
+     viewer/package-lock.json
+     .gitignore
+     build/rotor_power.ply
+     +3 more
+
+● Bash(cd ~/blentest; python3 - <<'E'
+      p='pump/export_web.py'; s=open(p).read()…)
+  ⎿  chamber: 5 closed, 18.4 mL, 83.9 mm long
+     106752 triangles, 1.93 MB
+     ✓ 12 modules transformed.
+     … +15 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to /home/joeedh/blentest
+  ⎿  Updated pump/export_web.py +4 -1
+      62      for k in printed: shutil.copy(os.path.join(b.ROOT, "stl", k
+          +".stl"), os.path.join(OUT, "stl"))
+      63      parts = [dict(id=k, label=INFO[k][0], note=INFO[k][1], prin
+          ted=k in printed, qty=n.get(k) or extra[k], shown=k in n)
+      64               for k in INFO]
+      65 -    json.dump(dict(parts=parts, instances=inst, lead=LEAD, roto
+         -r=[PLENUM, PLENUM+LR], body=LB, centre=C, footY=b.FOOT_Y,      
+      65 +    A0, B0 = b.profiles(0, 0)                                  
+      66 +    bore = b.unary_union([b.Point(x, y).buffer(r, 128) for x, y
+         +, r in b.BORES])                                               
+      67 +    ml = (bore.area-A0.area-2*B0.area)*LEAD/1000               
+      68 +    json.dump(dict(mlPerRev=round(ml, 1), parts=parts, instance
+         +s=inst, lead=LEAD, rotor=[PLENUM, PLENUM+LR], body=LB, centre=C
+         +, footY=b.FOOT_Y,                                              
+      69                     chamber=dict(z0=z0, z1=z1, ml=ch.volume()/10
+          00)), open(os.path.join(OUT, "pump.json"), "w"))
+      70      print(f"{tris} triangles, {os.path.getsize(os.path.join(OUT
+          , 'model.glb'))/1e6:.2f} MB")
+  ⎿  Created viewer/index.html +40
+       1 +<!doctype html>                                                
+       2 +<html lang="en">                                               
+       3 +<head>                                                         
+       4 +<meta charset="utf-8">                                         
+       5 +<meta name="viewport" content="width=device-width, initial-scal
+         +e=1">                                                          
+       6 +<title>Triple-screw pump</title>                               
+       7 +<meta name="description" content="Interactive 3D model of a 3D-
+         +printable triple-screw pump: spin it, cut it open, take it apar
+         +t and download the print files.">                              
+       8 +<meta name="color-scheme" content="light dark">                
+       9 +<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://
+         +www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy
+         +='16' r='15' fill='%23d4571f'/%3E%3Cpath d='M6 10l20 5M6 17l20 
+         +5' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%
+         +3C/svg%3E">                                                    
+      10 +<link rel="stylesheet" href="/src/style.css">                  
+      11 +</head>                                                        
+      12 +<body>                                                         
+      13 +<main id="stage" aria-label="3D model. Drag to orbit, scroll to
+         + zoom.">                                                       
+      14 +  <div id="labels" aria-hidden="true"></div>                   
+      15 +  <p id="status" role="status">Loading model…</p>              
+      16 +</main>                                                        
+      17 +<aside>                                                        
+      18 +  <header>                                                     
+      19 +    <h1>Triple-screw pump</h1>                                 
+      20 +    <p>Three printed screws trap liquid in sealed pockets and c
+         +arry it along the body. Checked in CAD, not yet printed.</p>   
+      21 +    <nav><a href="https://github.com/joeedh/screw-pump-claude-t
+         +est#readme">Build instructions</a><a href="https://github.com/j
+         +oeedh/screw-pump-claude-test">Source</a></nav>                 
+      22 +  </header>                                                    
+      23 +  <section class="controls" aria-label="View controls">        
+      24 +    <div class="row"><button id="play" type="button">Pause</but
+         +ton><button id="reset" type="button">Reset view</button></div> 
+      25 +    <label for="rpm">Speed <output id="rpmOut"></output></label
+         +>                                                              
+      26 +    <input id="rpm" type="range" min="0" max="120" step="1" val
+         +ue="20">                                                       
+      27 +    <label for="cut">Cut open <output id="cutOut"></output></la
+         +bel>                                                           
+      28 +    <input id="cut" type="range" min="0" max="1" step="0.01" va
+         +lue="0.5">                                                     
+      29 +    <label for="explode">Take apart <output id="explodeOut"></o
+         +utput></label>                                                 
+      30 +    <input id="explode" type="range" min="0" max="1" step="0.01
+         +" value="0">                                                   
+      31 +    <label class="check"><input id="liquid" type="checkbox" che
+         +cked> Show liquid pockets</label>                              
+      32 +  </section>                                                   
+      33 +  <section>                                                    
+      34 +    <h2>Printed parts</h2><ul id="printed"></ul>               
+      35 +    <h2>Parts to buy</h2><ul id="bought"></ul>                 
+      36 +  </section>                                                   
+      37 +</aside>                                                       
+      38 +<script type="module" src="/src/main.js"></script>             
+      39 +</body>                                                        
+      40 +</html>                                                        
+  ⎿  Created viewer/src/main.js +239
+        1 +import * as THREE from 'three'                                
+        2 +import { OrbitControls } from 'three/addons/controls/OrbitCont
+          +rols.js'                                                      
+        3 +import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js
+          +'                                                             
+        4 +import { RoomEnvironment } from 'three/addons/environments/Roo
+          +mEnvironment.js'                                              
+        5 +import { toCreasedNormals } from 'three/addons/utils/BufferGeo
+          +metryUtils.js'                                                
+        6 +                                                              
+        7 +const $ = id => document.getElementById(id)                   
+        8 +const stage = $('stage'), status = $('status')                
+        9 +const base = import.meta.env.BASE_URL                         
+       10 +                                                              
+       11 +// Parts sliced by the cut plane. Whole fixings above the plan
+          +e are hidden instead.                                         
+       12 +const SLICED = new Set(['body', 'end_plate', 'gear_cover', 'fa
+          +r_cap', 'port_fitting', 'seal_follower', 'oring_10x2', 'oring_
+          +70x2', 'oring_16x2'])                                         
+       13 +const FIXINGS = new Set(['rod_M5', 'nut_M5', 'dowel_4x16'])   
+       14 +const COLOURS = {                                             
+       15 +  rotor_power: 0xd4571f, gear_power: 0xd4571f, rotor_idler: 0x
+          +e0a02c, gear_idler: 0xe0a02c, body: 0x4b7897, end_plate: 0x3b6
+          +583,                                                          
+       16 +  gear_cover: 0x3a444a, far_cap: 0x3a444a, port_fitting: 0x8fb
+          +4bd, oring_10x2: 0x15181a, oring_70x2: 0x15181a, oring_16x2: 0
+          +x15181a                                                       
+       17 +}                                                             
+       18 +const PLASTIC = 0xd6d4cb, STEEL = 0xb4babe                    
+       19 +const colourOf = p => COLOURS[p.id] ?? (p.printed ? PLASTIC : 
+          +STEEL)                                                        
+       20 +                                                              
+       21 +init().catch(e => { console.error(e); status.textContent = 'Th
+          +e 3D model could not load. This page needs WebGL 2. The build 
+          +instructions and print files still work.' })                  
+       22 +                                                              
+       23 +async function init () {                                      
+       24 +  const data = await fetch(base + 'pump.json').then(r => { if 
+          +(!r.ok) throw new Error('pump.json ' + r.status); return r.jso
+          +n() })                                                        
+       25 +  const mats = {}                                             
+       26 +  const select = buildLists(data.parts, mats)                 
+       27 +                                                              
+       28 +  const renderer = new THREE.WebGLRenderer({ antialias: true, 
+          +alpha: true, stencil: true })                                 
+       29 +  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))       
+       30 +  renderer.localClippingEnabled = true                        
+       31 +  renderer.shadowMap.enabled = true                           
+       32 +  renderer.toneMapping = THREE.ACESFilmicToneMapping          
+       33 +  stage.prepend(renderer.domElement)                          
+       34 +                                                              
+       35 +  const scene = new THREE.Scene()                             
+       36 +  scene.environment = new THREE.PMREMGenerator(renderer).fromS
+          +cene(new RoomEnvironment(), 0.04).texture                     
+       37 +  scene.environmentIntensity = 0.55                           
+       38 +  const sun = new THREE.DirectionalLight(0xffffff, 2.2)       
+       39 +  sun.position.set(-160, 420, 260); sun.castShadow = true     
+       40 +  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.000
+          +5; sun.shadow.normalBias = 0.6; sun.shadow.radius = 5         
+     … +199 lines (ctrl+o to expand)
+  ⎿  Created viewer/src/style.css +45
+       1 +:root {                                                        
+       2 +  --bg: #dfe5e8; --bg2: #c3cdd2; --panel: #f4f6f7; --ink: #1724
+         +2b; --soft: #51626c; --line: #cbd4d9; --hot: #b8430f; --sel: #e
+         +6ecef;                                                         
+       3 +  font: 15px/1.45 "Avenir Next", "Segoe UI", system-ui, sans-se
+         +rif; color: var(--ink);                                        
+       4 +}                                                              
+       5 +@media (prefers-color-scheme: dark) {                          
+       6 +  :root { --bg: #26343c; --bg2: #141d22; --panel: #19242a; --in
+         +k: #e6edf0; --soft: #9fb0b9; --line: #32424b; --hot: #ff9460; -
+         +-sel: #24333b; }                                               
+       7 +}                                                              
+       8 +* { box-sizing: border-box; }                                  
+       9 +body { margin: 0; height: 100dvh; display: grid; grid-template-
+         +columns: minmax(0, 1fr) 330px; background: var(--panel); }     
+      10 +#stage { position: relative; overflow: hidden; background: radi
+         +al-gradient(circle at 50% 40%, var(--bg), var(--bg2)); }       
+      11 +#stage canvas { position: absolute; inset: 0; display: block; t
+         +ouch-action: none; cursor: grab; }                             
+      12 +#stage canvas:active { cursor: grabbing; }                     
+      13 +#status { position: absolute; inset: auto 0 24px; text-align: c
+         +enter; margin: 0; padding: 0 16px; pointer-events: none; }     
+      14 +#status:empty { display: none; }                               
+      15 +#labels { position: absolute; inset: 0; z-index: 1; pointer-eve
+         +nts: none; overflow: hidden; }                                 
+      16 +#labels span { position: absolute; left: 0; top: 0; padding: 2p
+         +x 8px; border-radius: 4px; background: var(--ink); color: var(-
+         +-panel); font-size: 13px; font-weight: 600; white-space: nowrap
+         +; }                                                            
+      17 +aside { overflow-y: auto; border-left: 1px solid var(--line); p
+         +adding: 22px 20px 32px; }                                      
+      18 +h1 { font-size: 25px; line-height: 1.15; letter-spacing: -.015e
+         +m; margin: 0 0 8px; }                                          
+      19 +h2 { font-size: 15px; margin: 24px 0 6px; }                    
+      20 +header p { margin: 0 0 10px; color: var(--soft); }             
+      21 +nav { display: flex; gap: 18px; }                              
+      22 +a { color: var(--hot); text-underline-offset: 3px; }           
+      23 +.controls { margin-top: 18px; padding: 16px 0; border-block: 1p
+         +x solid var(--line); }                                         
+      24 +.controls label { display: flex; justify-content: space-between
+         +; gap: 8px; margin-top: 12px; font-weight: 600; }              
+      25 +output { font-weight: 400; color: var(--soft); font-variant-num
+         +eric: tabular-nums; }                                          
+      26 +input[type=range] { width: 100%; height: 24px; margin: 2px 0 0;
+         + accent-color: var(--hot); }                                   
+      27 +.controls .check { justify-content: flex-start; align-items: ce
+         +nter; }                                                        
+      28 +.check input { width: 18px; height: 18px; margin: 0; accent-col
+         +or: var(--hot); }                                              
+      29 +.row { display: flex; gap: 8px; }                              
+      30 +button { font: inherit; color: inherit; cursor: pointer; }     
+      31 +.row button { flex: 1; padding: 8px; border: 1px solid var(--li
+         +ne); border-radius: 6px; background: var(--sel); font-weight: 6
+         +00; }                                                          
+      32 +.row button:hover { border-color: var(--soft); }               
+      33 +:focus-visible { outline: 2px solid var(--hot); outline-offset:
+         + 2px; }                                                        
+      34 +ul { list-style: none; margin: 0; padding: 0; }                
+      35 +li { border-bottom: 1px solid var(--line); }                   
+      36 +li > button { width: 100%; display: flex; align-items: center; 
+         +gap: 10px; padding: 8px 6px; border: 0; background: none; text-
+         +align: left; }                                                 
+      37 +li > button:hover, li.on { background: var(--sel); }           
+      38 +li i { flex: none; width: 12px; height: 12px; border-radius: 3p
+         +x; border: 1px solid rgb(0 0 0 / .25); }                       
+      39 +li span { flex: 1; } li b { font-weight: 400; color: var(--soft
+         +); font-variant-numeric: tabular-nums; }                       
+      40 +li div { display: none; padding: 0 6px 10px 28px; color: var(--
+         +soft); } li.on div { display: block; } li div a { display: inli
+         +ne-block; margin-top: 4px; }                                   
+     … +5 lines (ctrl+o to expand)
+
+  Read 5 files, ran 1 shell command (ctrl+o to expand)
+
+● The viewer works across slicing, part picking, STL downloads, phone layout,
+  and the console. I'm fixing the washed-out liquid pockets and loose framing
+  next, then writing the README and deploy workflow. · summary
+
+● Bash(cd ~/blentest; python3 - <<'E'
+      p='viewer/src/main.js'; s=open(p).read()…)
+  ⎿  # Triple-screw pump
+
+     **[Open the interactive 3D demo](https://joeedh.github.io/screw-pump-c
+     … +26 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to /home/joeedh/blentest
+  ⎿  Updated viewer/src/main.js +7 -6
+      34 
+      35    const scene = new THREE.Scene()
+      36    scene.environment = new THREE.PMREMGenerator(renderer).fromSc
+          ene(new RoomEnvironment(), 0.04).texture
+      37 -  scene.environmentIntensity = 0.55                            
+      38 -  const sun = new THREE.DirectionalLight(0xffffff, 2.2)        
+      37 +  scene.environmentIntensity = 0.42                            
+      38 +  const sun = new THREE.DirectionalLight(0xffffff, 1.9)        
+      39    sun.position.set(-160, 420, 260); sun.castShadow = true
+      40    sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005
+          ; sun.shadow.normalBias = 0.6; sun.shadow.radius = 5
+      41    Object.assign(sun.shadow.camera, { left: -460, right: 460, to
+          p: 260, bottom: -260, near: 50, far: 1200 })
+     ...
+      105    // --- liquid pockets: rotating the screws is the same as sl
+           iding the pockets along the axis ---
+      106    const ends = [new THREE.Plane(new THREE.Vector3(1, 0, 0)), n
+           ew THREE.Plane(new THREE.Vector3(-1, 0, 0))]
+      107    const liquid = new THREE.Group(); root.add(liquid)
+      108 -  const liquidMats = [0x1f9ad6, 0x22c3b4].map(c => new THREE.M
+          -eshStandardMaterial({ color: c, transparent: true, opacity: 0.
+          -5, roughness: 0.15, depthWrite: false, clippingPlanes: ends })
+          -)                                                             
+      108 +  const liquidMats = [0x0a5fc4, 0x16b4e8].map(c => new THREE.M
+          +eshStandardMaterial({ color: c, transparent: true, opacity: 0.
+          +8, roughness: 0.2, depthWrite: false, clippingPlanes: ends }))
+      109    const pitch = data.lead / 2, pockets = []
+      110    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(geo.c
+           hamber, liquidMats[0]); m.raycast = () => {}; m.renderOrder =
+           9999; liquid.add(m); pockets.push(m) }
+      111 
+     ...
+      147      const { clientWidth: w, clientHeight: h } = stage
+      148      const fit = Math.max(1, 1.45 / (w / h))
+      149      controls.target.set(0, 0, 0)
+      150 -    camera.position.set(-190, 430, 520).multiplyScalar(0.92 * 
+          -fit * (1 + 1.45 * S.explode)); controls.update(); S.dirty = tr
+          -ue                                                            
+      150 +    camera.position.set(-190, 430, 520).multiplyScalar(0.74 * 
+          +fit * (1 + 1.3 * S.explode)); controls.update(); S.dirty = tru
+          +e                                                             
+      151    }
+      152    function resize () {
+      153      const { clientWidth: w, clientHeight: h } = stage
+     ...
+      156    }
+      157    const text = () => {
+      158      const rpm = +$('rpm').value
+      159 -    $('rpmOut').textContent = `${rpm} rpm, ${(rpm * data.mlPer
+          -Rev / 1000).toFixed(1)} L/min before leakage`                 
+      159 +    $('rpmOut').textContent = `${rpm} rpm, ${(rpm * data.mlPer
+          +Rev / 1000).toFixed(1)} L/min ideal`                          
+      160      $('cutOut').textContent = S.cut === 0 ? 'Closed' : `${Math
+           .round(S.cut * 100)}%`
+      161      $('explodeOut').textContent = S.explode === 0 ? 'Assembled
+           ' : `${Math.round(S.explode * 100)}%`
+      162      $('play').textContent = S.play ? 'Pause' : 'Play'
+     ...
+      166    $('rpm').oninput = text
+      167    $('cut').oninput = e => { S.cut = +e.target.value; layout();
+            text() }
+      168    $('explode').oninput = e => {
+      169 -    const next = +e.target.value, k = (1 + 1.45 * next) / (1 +
+          - 1.45 * S.explode)                                            
+      169 +    const next = +e.target.value, k = (1 + 1.3 * next) / (1 + 
+          +1.3 * S.explode)                                              
+      170      camera.position.sub(controls.target).multiplyScalar(k).add
+           (controls.target)
+     … +9 lines (ctrl+o to expand)
+  ⎿  Created .github/workflows/pages.yml +47
+       1 +name: Build and deploy viewer                                  
+       2 +on:                                                            
+       3 +  push:                                                        
+       4 +    branches: [master]                                         
+       5 +  workflow_dispatch:                                           
+       6 +permissions:                                                   
+       7 +  contents: read                                               
+       8 +  pages: write                                                 
+       9 +  id-token: write                                              
+      10 +concurrency:                                                   
+      11 +  group: pages                                                 
+      12 +  cancel-in-progress: false                                    
+      13 +jobs:                                                          
+      14 +  build:                                                       
+      15 +    runs-on: ubuntu-latest                                     
+      16 +    steps:                                                     
+      17 +      - uses: actions/checkout@v7                              
+      18 +      - uses: actions/setup-python@v7                          
+      19 +        with:                                                  
+      20 +          python-version: "3.13"                               
+      21 +          cache: pip                                           
+      22 +      - uses: actions/setup-node@v7                            
+      23 +        with:                                                  
+      24 +          node-version: 24                                     
+      25 +          cache: npm                                           
+      26 +          cache-dependency-path: viewer/package-lock.json      
+      27 +      - run: pip install -r requirements.txt                   
+      28 +      - name: Generate parts from the pump source              
+      29 +        run: python pump/build.py                              
+      30 +      - name: Check clearances, sealing and printability       
+      31 +        run: python pump/verify.py                             
+      32 +      - run: python pump/export_web.py                         
+      33 +      - run: npm ci && npm run build                           
+      34 +        working-directory: viewer                              
+      35 +      - uses: actions/configure-pages@v6                       
+      36 +      - uses: actions/upload-pages-artifact@v5                 
+      37 +        with:                                                  
+      38 +          path: viewer/dist                                    
+      39 +  deploy:                                                      
+      40 +    needs: build                                               
+     … +7 lines (ctrl+o to expand)
+  ⎿  Deleted docs/build-guide.md -105
+        1 -# Triple-screw pump: build guide                              
+        2 -                                                              
+        3 -One left-hand power screw drives two right-hand idlers. The th
+          -reads trap liquid in closed pockets and carry them            
+        4 -along the axis, so flow is smooth and self-priming once wet. 3
+          -9 mL per turn in theory.                                      
+        5 -                                                              
+        6 -**Status: checked in CAD, not yet printed or wet-tested.** Flo
+          -w figures below are from a leakage model.                     
+        7 -                                                              
+        8 -![cutaway](../renders/cutaway.png)                            
+        9 -                                                              
+       10 -## What to expect                                             
+       11 -Net flow in L/min, model estimate, could be off by 30% or more
+          -:                                                             
+       12 -                                                              
+       13 -| | rpm | 0.1 bar (1 m of water) | 0.25 bar | 0.5 bar | 1 bar 
+          -|                                                             
+       14 -|---|---|---|---|---|---|                                     
+       15 -| Water | 300 | 7 | 2.6 | 0 | 0 |                             
+       16 -| Water | 600 | 19 | 14 | 9 | ~0 |                            
+       17 -| 46 cSt oil | 100 | 3.5 | 2.9 | 1.9 | ~0 |                   
+       18 -| 46 cSt oil | 300 | 11 | 11 | 10 | 8 |                       
+       19 -                                                              
+       20 -- It is at its best with oil. Water leaks back through printed
+          - clearances, so it needs speed.                               
+       21 -- The hand crank is for oil and for checking free rotation. It
+          - will not move water usefully.                                
+       22 -- Limits: 0.5 bar continuous, 1 bar short peaks, 600 rpm. Abov
+          -e about 400 rpm on water, keep the suction lift short.        
+       23 -                                                              
+       24 -**Never run it against a closed outlet.** With oil a drill can
+          - push it to several bar and burst the print. Fit a relief     
+       25 -valve or a bypass tee in the discharge line and set the drill 
+          -clutch low. Do not run it dry, do not reverse it under load,  
+       26 -and do not use it for drinking water, fuel or hot liquids.    
+       27 -                                                              
+       28 -## Buy                                                        
+       29 -| Qty | Part |                                                
+       30 -|---|---|                                                     
+       31 -| 1 | 10 mm ground steel rod, 300 mm (power shaft). Stainless 
+          -if pumping water |                                            
+       32 -| 2 | 10 mm ground steel rod, 250 mm (idler shafts) |         
+       33 -| 6 | 6900-2RS bearing, 10x22x6 |                             
+       34 -| 6 | 10 mm steel shaft collar, 20 OD x 10 wide (DIN 705) |   
+       35 -| 6 | O-ring 10x2, NBR (shaft seals) |                        
+       36 -| 2 | O-ring 70x2 (end faces) |                               
+       37 -| 2 | O-ring 16x2 (ports) |                                   
+       38 -| 6 | M5 threaded rod, 280 mm |                               
+       39 -| 24 / 24 | M5 nuts / M5 washers, 10 OD |                     
+       40 -| 4 | 4x16 steel dowel pin |                                  
+     … +65 lines (ctrl+o to expand)
+  ⎿  Created README.md +126
+        1 +# Triple-screw pump                                           
+        2 +                                                              
+        3 +**[Open the interactive 3D demo](https://joeedh.github.io/scre
+          +w-pump-claude-test/)**: spin it, cut it open, take it apart an
+          +d download the print files.                                   
+        4 +                                                              
+        5 +[![Cutaway of the pump](renders/cutaway.png)](https://joeedh.g
+          +ithub.io/screw-pump-claude-test/)                             
+        6 +                                                              
+        7 +A 3D-printable pump built around steel shafts, bearings and O-
+          +rings.                                                        
+        8 +One left-hand power screw drives two right-hand idlers. The th
+          +reads trap liquid in closed pockets and carry them            
+        9 +along the axis, so flow is smooth and self-priming once wet. 3
+          +9 mL per turn in theory.                                      
+       10 +                                                              
+       11 +**Status: checked in CAD, not yet printed or wet-tested.** Flo
+          +w figures below are from a leakage model.                     
+       12 +                                                              
+       13 +## What to expect                                             
+       14 +Net flow in L/min, model estimate, could be off by 30% or more
+          +:                                                             
+       15 +                                                              
+       16 +| | rpm | 0.1 bar (1 m of water) | 0.25 bar | 0.5 bar | 1 bar 
+          +|                                                             
+       17 +|---|---|---|---|---|---|                                     
+       18 +| Water | 300 | 7 | 2.6 | 0 | 0 |                             
+       19 +| Water | 600 | 19 | 14 | 9 | ~0 |                            
+       20 +| 46 cSt oil | 100 | 3.5 | 2.9 | 1.9 | ~0 |                   
+       21 +| 46 cSt oil | 300 | 11 | 11 | 10 | 8 |                       
+       22 +                                                              
+       23 +- It is at its best with oil. Water leaks back through printed
+          + clearances, so it needs speed.                               
+       24 +- The hand crank is for oil and for checking free rotation. It
+          + will not move water usefully.                                
+       25 +- Limits: 0.5 bar continuous, 1 bar short peaks, 600 rpm. Abov
+          +e about 400 rpm on water, keep the suction lift short.        
+       26 +                                                              
+       27 +**Never run it against a closed outlet.** With oil a drill can
+          + push it to several bar and burst the print. Fit a relief     
+       28 +valve or a bypass tee in the discharge line and set the drill 
+          +clutch low. Do not run it dry, do not reverse it under load,  
+       29 +and do not use it for drinking water, fuel or hot liquids.    
+       30 +                                                              
+       31 +## Buy                                                        
+       32 +| Qty | Part |                                                
+       33 +|---|---|                                                     
+       34 +| 1 | 10 mm ground steel rod, 300 mm (power shaft). Stainless 
+          +if pumping water |                                            
+       35 +| 2 | 10 mm ground steel rod, 250 mm (idler shafts) |         
+       36 +| 6 | 6900-2RS bearing, 10x22x6 |                             
+       37 +| 6 | 10 mm steel shaft collar, 20 OD x 10 wide (DIN 705) |   
+       38 +| 6 | O-ring 10x2, NBR (shaft seals) |                        
+       39 +| 2 | O-ring 70x2 (end faces) |                               
+       40 +| 2 | O-ring 16x2 (ports) |                                   
+     … +86 lines (ctrl+o to expand)
+  ⎿  Updated docs/plan.md +1 -1
+      45  - `pump/verify.py`: watertight; rotor/rotor and rotor/bore gap
+          through a full turn; gear mesh check;
+      46    pairwise assembly interference; chamber closure; overhang; be
+          d size; slip/torque estimate.
+      47  - `pump/blender_scene.py`: headless Blender -> `screw_pump.blen
+          d`, animated, renders (assembled, cutaway, exploded).
+      48 -- Docs: `docs/build-guide.md` (BOM, printing, assembly, timing,
+         - limits), `docs/debugging.md`.                                 
+      48 +- Docs: `README.md` (BOM, printing, assembly, timing, limits), 
+         +`docs/debugging.md`.                                           
+      49 
+      50  ## Revision 2 (after independent review; supersedes the numbers
+           above)
+      51  - Rotor 144 (2 leads), body 174, plenum 15: mean seal lines in
+          series 1.4 -> 2.6. A chamber is ~1.19 leads long.
+  ⎿  … +1 file changed
+     docs/debugging.md
+
+  Read 3 files (ctrl+o to expand)
+
+● The pockets now read clearly as liquid. I'll commit this, turn on GitHub Pages
+  for the repo and push to master, which triggers the first deploy.
+
+● Bash(cd ~/blentest; kill $(cat
+      /tmp/claude-1000/s/050454416101/scratchpad/pw/pid) 2>/dev/null
+      /tmp/claude-1000/s/050454416101/scratchpad/v/bin/python pump/build.py >…)
+  ⎿  A  .github/workflows/pages.yml
+     M  .gitignore
+     R  docs/build-guide.md -> README.md
+     … +46 lines (ctrl+o to expand)
+  ⎿  (file diff unavailable for this command; 4 files changed)
+  ⎿  (timeout 10m)
+
+● The workflow passed. One last check: the same browser test against the live
+  site.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The interactive viewer is live:
+  https://joeedh.github.io/screw-pump-claude-test/. I ran a browser test against
+  the live site: the model loads without errors, and all 14 print files
+  download.
+
+  The viewer
+  - It shows the pump turning, with sliders to change speed, cut it open and
+    take it apart.
+  - The blue pockets are the pump's real sealed chambers, moving from inlet to
+    outlet in step with the screws.
+  - Click a part, or pick it from the list, to see what it does and download its
+    STL.
+  - It also has a phone layout and a dark mode.
+
+  README: the demo link is at the top, followed by the build instructions. I
+  moved the build guide there from docs/build-guide.md, so there's only one
+  copy.
+
+  GitHub Action: every push to master regenerates the parts from the pump
+  source, runs the clearance and sealing checks, then rebuilds and publishes the
+  site. If a design change breaks a check, the site isn't updated. The first
+  run took about two minutes.
+
+  - Pushed to master: I turned on GitHub Pages for the repo and pushed straight
+    to master, because the site publishes from there. The repo is public, so the
+    design files are too.
+  - Keep the STLs in sync: the demo builds its own print files, but the ones in
+    the repo's stl/ folder only change when you run pump/build.py and commit
+    them.
+
+✻ Cogitated for 10m 11s · done 7:51 PM
